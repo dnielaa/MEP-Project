@@ -1025,8 +1025,8 @@ ggplot(datos_diag_hetero, aes(x = valores_ajustados, y = residuos)) +
   theme_classic(base_size = 10)
 ```
 
-En nuestro caso,  la transformación no la provocado ninguna violación en nuestro modelo 
-### 5.7. Estudia gráficamente si la heterocedasticidad es más acusada en pacientes con mayor estrés o con menor sueño.
+En nuestro caso, la transformación no la provocado ninguna violación en nuestro modelo \### 5.7.
+Estudia gráficamente si la heterocedasticidad es más acusada en pacientes con mayor estrés o con menor sueño.
 
 ### 5.8. Discute cómo afecta la heterocedasticidad a la validez de los intervalos de confianza y los tests de significación.
 
@@ -1042,12 +1042,12 @@ En nuestro caso,  la transformación no la provocado ninguna violación en nuest
 #| echo: false
 #| output: true
 # Entrenamos el modelo con el 80% de los datos
-indices_train_pois <- sample(seq_len(nrow(health_df)), size = 0.8 * nrow(health_df))
-train_pois <- health_df[indices_train_pois, ]
-test_pois <- health_df[-indices_train_pois, ]
+indices_train <- sample(seq_len(nrow(health_df)), size = 0.8 * nrow(health_df))
+train <- health_df[indices_train, ]
+test <- health_df[-indices_train, ]
 
 
-modelo_poisson <- glm(hospital_visits ~ age + comorbidities, family = poisson, data = train_pois)
+modelo_poisson <- glm(hospital_visits ~ age + comorbidities, family = poisson, data = train)
 
 summary(modelo_poisson)
 s <- summary(modelo_poisson)
@@ -1068,13 +1068,13 @@ La edad, en cambio, no parece ser estadísticamente significativa en el modelo, 
 
 ```{r}
 # Residuos y diagnósticos
-train_pois$residuos_pearson <- residuals(modelo_poisson, type = "pearson")
-train_pois$residuos_deviance <- residuals(modelo_poisson, type = "deviance")
-train_pois$valores_ajustados <- fitted(modelo_poisson)
-train_pois$leverage <- hatvalues(modelo_poisson)
+train$residuos_pearson <- residuals(modelo_poisson, type = "pearson")
+train$residuos_deviance <- residuals(modelo_poisson, type = "deviance")
+train$valores_ajustados <- fitted(modelo_poisson)
+train$leverage <- hatvalues(modelo_poisson)
 
 # Estadístico de dispersión
-pearson_stat <- sum(train_pois$residuos_pearson^2)
+pearson_stat <- sum(train$residuos_pearson^2)
 df_residual <- modelo_poisson$df.residual
 dispersion_stat <- pearson_stat / df_residual
 
@@ -1094,37 +1094,7 @@ if(dispersion_stat > 1.5) {
   cat("RECOMENDACIÓN: Modelo de Poisson es apropiado\n")
 }
 
-# Gráficos de diagnóstico
-p1 <- ggplot(train_pois, aes(x = valores_ajustados, y = residuos_deviance)) +
-  geom_point(alpha = 0.6) +
-  geom_smooth(se = FALSE, color = "red") +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  labs(title = "Residuos Deviance vs Valores Ajustados",
-       x = "Valores Ajustados", y = "Residuos Deviance") +
-  theme_minimal()
 
-p2 <- ggplot(train_pois, aes(sample = residuos_deviance)) +
-  stat_qq() +
-  stat_qq_line(color = "red") +
-  labs(title = "Q-Q Plot de Residuos Deviance",
-       x = "Cuantiles Teóricos", y = "Cuantiles Muestra") +
-  theme_minimal()
-
-p3 <- ggplot(train_pois, aes(x = valores_ajustados, y = sqrt(abs(residuos_deviance)))) +
-  geom_point(alpha = 0.6) +
-  geom_smooth(se = FALSE, color = "red") +
-  labs(title = "Escala-Localización",
-       x = "Valores Ajustados", y = "√|Residuos Deviance|") +
-  theme_minimal()
-
-p4 <- ggplot(train_pois, aes(x = leverage, y = residuos_deviance)) +
-  geom_point(alpha = 0.6) +
-  geom_smooth(se = FALSE, color = "red") +
-  labs(title = "Residuos vs Leverage",
-       x = "Leverage", y = "Residuos Deviance") +
-  theme_minimal()
-
-grid.arrange(p1, p2, p3, p4, ncol = 2)
 ```
 
 Al realizar un diagnóstico del modelo, identificamos una sobredispersión leve, con un valor de $\phi > 1.2$, sugiriéndose así, el uso de un modelo de binomial negativa.
@@ -1135,13 +1105,35 @@ Al realizar un diagnóstico del modelo, identificamos una sobredispersión leve,
 #| echo: false
 #| output: true
 # Ajustar modelo binomial negativo para comparar
-modelo_nb <- glm.nb(hospital_visits ~ age + comorbidities, data = train_pois)
+modelo_nb <- glm.nb(hospital_visits ~ age + comorbidities, data = train)
 
-# summary(modelo_nb)
+summary(modelo_nb)
 
-# AIC(modelo_poisson, modelo_nb)
+cat("\nParámetro theta (binomial negativo):", round(modelo_nb$theta, 3), "\n")
 
-cat("AIC Poisson:", AIC(modelo_poisson), "| AIC NB:", AIC(modelo_nb), "\n")
+if(modelo_nb$theta < 10) {
+  cat("Interpretación: Theta bajo indica sobredispersión significativa\n")
+  cat("RECOMENDACIÓN: Usar modelo binomial negativo\n")
+} else {
+  cat("Interpretación: Theta alto, poca sobredispersión\n")
+  cat("RECOMENDACIÓN: Modelo de Poisson puede ser suficiente\n")
+}
+
+# Test formal de sobredispersión (LR test)
+lr_stat <- 2 * (logLik(modelo_nb) - logLik(modelo_poisson))
+p_valor_lr <- 1 - pchisq(lr_stat, df = 1)
+
+cat("\n=== TEST DE RAZÓN DE VEROSIMILITUDES ===\n")
+cat("Estadístico LR:", round(as.numeric(lr_stat), 3), "\n")
+cat("p-valor:", format.pval(p_valor_lr, digits = 3), "\n")
+
+if(p_valor_lr < 0.05) {
+  cat("CONCLUSIÓN: Rechazamos H0, hay sobredispersión significativa\n")
+  modelo_final_count <- modelo_nb
+} else {
+  cat("CONCLUSIÓN: No rechazamos H0, Poisson es adecuado\n")
+  modelo_final_count <- modelo_poisson
+}
 ```
 
 Usando el criterio de Akaike (AIC), obtenemos para el modelo de binomial negativa un valor suficientemente menor que el del modelo de poisson para afirmar que este ofrece un mejor ajuste.
@@ -1149,36 +1141,28 @@ Usando el criterio de Akaike (AIC), obtenemos para el modelo de binomial negativ
 ### 6.4. Compara la devianza residual y el AIC de los modelos de Poisson y NegBin.
 
 ```{r}
+# Comparar modelos
+cat("\n=== COMPARACIÓN POISSON VS BINOMIAL NEGATIVO ===\n")
+cat("AIC Poisson:", round(AIC(modelo_poisson), 2), "\n")
+cat("AIC Binomial Negativo:", round(AIC(modelo_nb), 2), "\n")
+cat("Diferencia AIC:", round(AIC(modelo_poisson) - AIC(modelo_nb), 2), "\n")
+```
 
+```{r}
+# Modelo de Poisson
 # Residuos y diagnósticos
-train_pois$residuos_pearson <- residuals(modelo_poisson, type = "pearson")
-train_pois$residuos_deviance <- residuals(modelo_poisson, type = "deviance")
-train_pois$valores_ajustados <- fitted(modelo_poisson)
-train_pois$leverage <- hatvalues(modelo_poisson)
+train$residuos_pearson <- residuals(modelo_poisson, type = "pearson")
+train$residuos_deviance <- residuals(modelo_poisson, type = "deviance")
+train$valores_ajustados <- fitted(modelo_poisson)
+train$leverage <- hatvalues(modelo_poisson)
 
 # Estadístico de dispersión
-pearson_stat <- sum(train_pois$residuos_pearson^2)
+pearson_stat <- sum(train$residuos_pearson^2)
 df_residual <- modelo_poisson$df.residual
 dispersion_stat <- pearson_stat / df_residual
 
-cat("=== DIAGNÓSTICO DE SOBREDISPERSIÓN ===\n")
-cat("Estadístico de Pearson:", round(pearson_stat, 2), "\n")
-cat("Grados de libertad:", df_residual, "\n")
-cat("Estadístico de dispersión:", round(dispersion_stat, 3), "\n")
-
-if(dispersion_stat > 1.5) {
-  cat("CONCLUSIÓN: Hay evidencia de sobredispersión (φ > 1.5)\n")
-  cat("RECOMENDACIÓN: Considerar modelo binomial negativo\n")
-} else if(dispersion_stat > 1.2) {
-  cat("CONCLUSIÓN: Posible sobredispersión leve (φ > 1.2)\n")
-  cat("RECOMENDACIÓN: Verificar con modelo binomial negativo\n")
-} else {
-  cat("CONCLUSIÓN: No hay evidencia clara de sobredispersión\n")
-  cat("RECOMENDACIÓN: Modelo de Poisson es apropiado\n")
-}
-
-# Gráficos de diagnóstico
-p1 <- ggplot(train_pois, aes(x = valores_ajustados, y = residuos_deviance)) +
+# Gráficos de diagnóstico del modelo de Poisson
+p1 <- ggplot(train, aes(x = valores_ajustados, y = residuos_deviance)) +
   geom_point(alpha = 0.6) +
   geom_smooth(se = FALSE, color = "red") +
   geom_hline(yintercept = 0, linetype = "dashed") +
@@ -1186,21 +1170,21 @@ p1 <- ggplot(train_pois, aes(x = valores_ajustados, y = residuos_deviance)) +
        x = "Valores Ajustados", y = "Residuos Deviance") +
   theme_minimal()
 
-p2 <- ggplot(train_pois, aes(sample = residuos_deviance)) +
+p2 <- ggplot(train, aes(sample = residuos_deviance)) +
   stat_qq() +
   stat_qq_line(color = "red") +
   labs(title = "Q-Q Plot de Residuos Deviance",
        x = "Cuantiles Teóricos", y = "Cuantiles Muestra") +
   theme_minimal()
 
-p3 <- ggplot(train_pois, aes(x = valores_ajustados, y = sqrt(abs(residuos_deviance)))) +
+p3 <- ggplot(train, aes(x = valores_ajustados, y = sqrt(abs(residuos_deviance)))) +
   geom_point(alpha = 0.6) +
   geom_smooth(se = FALSE, color = "red") +
   labs(title = "Escala-Localización",
        x = "Valores Ajustados", y = "√|Residuos Deviance|") +
   theme_minimal()
 
-p4 <- ggplot(train_pois, aes(x = leverage, y = residuos_deviance)) +
+p4 <- ggplot(train, aes(x = leverage, y = residuos_deviance)) +
   geom_point(alpha = 0.6) +
   geom_smooth(se = FALSE, color = "red") +
   labs(title = "Residuos vs Leverage",
@@ -1210,7 +1194,85 @@ p4 <- ggplot(train_pois, aes(x = leverage, y = residuos_deviance)) +
 grid.arrange(p1, p2, p3, p4, ncol = 2)
 ```
 
+```{r}
+# Modelo de la Binomial Negativa
+# Residuos y diagnósticos
+train$residuos_pearson <- residuals(modelo_nb, type = "pearson")
+train$residuos_deviance <- residuals(modelo_nb, type = "deviance")
+train$valores_ajustados <- fitted(modelo_nb)
+train$leverage <- hatvalues(modelo_nb)
+
+# Estadístico de dispersión
+pearson_stat <- sum(train$residuos_pearson^2)
+df_residual <- modelo_nb$df.residual
+dispersion_stat <- pearson_stat / df_residual
+
+# Gráficos de diagnóstico del modelo de Poisson
+p1 <- ggplot(train, aes(x = valores_ajustados, y = residuos_deviance)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(se = FALSE, color = "red") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Residuos Deviance vs Valores Ajustados",
+       x = "Valores Ajustados", y = "Residuos Deviance") +
+  theme_minimal()
+
+p2 <- ggplot(train, aes(sample = residuos_deviance)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(title = "Q-Q Plot de Residuos Deviance",
+       x = "Cuantiles Teóricos", y = "Cuantiles Muestra") +
+  theme_minimal()
+
+p3 <- ggplot(train, aes(x = valores_ajustados, y = sqrt(abs(residuos_deviance)))) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(se = FALSE, color = "red") +
+  labs(title = "Escala-Localización",
+       x = "Valores Ajustados", y = "√|Residuos Deviance|") +
+  theme_minimal()
+
+p4 <- ggplot(train, aes(x = leverage, y = residuos_deviance)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(se = FALSE, color = "red") +
+  labs(title = "Residuos vs Leverage",
+       x = "Leverage", y = "Residuos Deviance") +
+  theme_minimal()
+
+grid.arrange(p1, p2, p3, p4, ncol = 2)
+
+```
+
 ### 6.5. Ajusta un modelo de regresión logística para: $disease\_controlled \sim bmi + activity\_hours+sleep\_hours+smoker$ Interpreta los odds ratios de cada predictor.
+
+```{r}
+modelo_logist <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + smoker, data = train, family = binomial)
+
+
+# Resumen del modelo
+summary(modelo_logist)
+
+# Interpretación de coeficientes mediante odds ratios
+odds_ratios <- exp(coef(modelo_logist))
+conf_intervals <- exp(confint(modelo_logist))
+
+cat("\n=== ODDS RATIOS E INTERVALOS DE CONFIANZA ===\n")
+resultados_or <- data.frame(
+  Variable = names(odds_ratios),
+  OR = round(odds_ratios, 3),
+  IC_2.5 = round(conf_intervals[,1], 3),
+  IC_97.5 = round(conf_intervals[,2], 3)
+)
+print(resultados_or)
+
+# Interpretación práctica
+cat("\n=== INTERPRETACIÓN DE ODDS RATIOS ===\n")
+cat("glu (Glucosa): OR =", round(odds_ratios["glu"], 3), "\n")
+cat("  → Por cada mg/dl adicional de glucosa, las odds de diabetes se multiplican por", round(odds_ratios["glu"], 3), "\n")
+cat("  → Esto representa un cambio de", round((odds_ratios["glu"] - 1) * 100, 1), "% en las odds\n\n")
+
+cat("bmi (IMC): OR =", round(odds_ratios["bmi"], 3), "\n")
+cat("  → Por cada unidad adicional de IMC, las odds de diabetes se multiplican por", round(odds_ratios["bmi"], 3), "\n")
+cat("  → Esto representa un cambio de", round((odds_ratios["bmi"] - 1) * 100, 1), "% en las odds\n")
+```
 
 ### 6.6. Representa la curva ROC del modelo logístico y calcula el AUC.
 
