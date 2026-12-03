@@ -35,12 +35,15 @@ library(MASS)
 library(lmtest)
 library(sandwich)
 library(car)
+library(knitr)
+library(ggeffects)
 ```
 
 ## Introducción
 
 El objetivo de este trabajo es llevar a cabo un análisis estadístico a partir de una base de datos de pacientes hospitalarios.
-En primer lugar, leeremos el conjunto de datos y la visulizaremos los primeros cinco registros con el fin de confirmar que la lectura de la información se ha ejecutado correctamente.
+
+En primer lugar, se lee el conjunto de datos y la se realiza una visualización de los primeros cinco registros con el fin de confirmar que la lectura de la información se ha ejecutado correctamente.
 
 ```{r}
 health_df <- read.csv("data/health_C.csv")
@@ -1350,7 +1353,7 @@ En este bloque se realizarán varios modelos de regresión con iteracción entre
 
 ### 7.1. y 7.2 Ajusta un modelo lineal para las variables health_score= bmi*activity_hours y representa graficamente dicha iteracción.
 
-En este apartado se ha realizado un modelo de regresión lineal con la variable respuesta `health_score` y como variables predictoras `bmi` y `activity_hours` junto con sus iteraciones.
+En este apartado se ha realizado un modelo de regresión lineal con la variable respuesta `health_score` y como variables predictoras `bmi` y `activity_hours` junto con sus iteracciones.
 
 ```{r}
 modelo_it=lm(health_score~bmi*activity_hours, data=datos_imp)
@@ -1381,39 +1384,36 @@ Pese a que en la gráfica que se ve la las rectas tienen pendientes diferentes, 
 
 ### 7.3 y 7.4. Ajusta un modelo logístico para disease_controlled=sleep_hours*stress. Interpretación del efecto combinado del sueño y el estrés en el control de la enfermedad junto con su representación gráfica.
 
-Para la interpretación del modelo logístico usaremos odds ratios.
+Para la interpretación del modelo logístico usaremos odds ratios:
 
 ```{r}
-modelo_logistico <- glm(disease_controlled ~ sleep_hours*stress, data = datos_imp, family = binomial(link = "logit"))
+modelo_logistico <- glm(disease_controlled ~ sleep_hours * stress, data = datos_imp, family = binomial(link = "logit"))
 
-summary(modelo_logistico)
+print(summary(modelo_logistico))
 
-# Interpretación de coeficientes mediante odds ratios
-odds_ratios <- exp(coef(modelo_logistico))
-conf_intervals <- exp(confint(modelo_logistico))
+# Extracción de valores individuales
+odds_sueño <- odds_ratios["sleep_hours"]
+odds_estres <- odds_ratios["stress"]
+odds_interaccion <- odds_ratios["sleep_hours:stress"]
 
-cat("\n=== ODDS RATIOS E INTERVALOS DE CONFIANZA ===\n")
-resultados_or <- data.frame(
-  Variable = names(odds_ratios),
-  OR = round(odds_ratios, 3),
-  IC_2.5 = round(conf_intervals[,1], 3),
-  IC_97.5 = round(conf_intervals[,2], 3)
+# tabla
+proptable <- data.frame(
+  Variable = c("Horas de sueño", "Nivel de estrés", "Interacción"),
+  `Valor Odds (OR)` = round(c(odds_sueño, odds_estres, odds_interaccion), 4),
+  `Cambio porcentual (%)` = paste0(round(c((odds_sueño - 1) * 100, (odds_estres - 1) * 100, (odds_interaccion - 1) * 100), 2), " %"),
+  check.names = FALSE
 )
 
-print(resultados_or)
-
-cat("horas de sueño: OR =", round(odds_ratios["sleep_hours"], 3), "\n")
-cat("  → Por cada hora de sueño adicional, las odds de enfermedad controlada se multiplican por", round(odds_ratios["sleep_hours"], 3), "\n")
-cat("  → Esto representa un cambio de", round((odds_ratios["sleep_hours"] - 1) * 100, 1), "% en las odds\n\n")
-
-cat("estrés: OR =", round(odds_ratios["stress"], 3), "\n")
-cat("  → Por cada unidad adicional de estres, las odds de enfermedad controlada se multiplican por", round(odds_ratios["stress"], 3), "\n")
-cat("  → Esto representa un cambio de", round((odds_ratios["stress"] - 1) * 100, 1), "% en las odds\n")
-
-cat("iteracción: OR =", round(odds_ratios["sleep_hours:stress"], 3), "\n")
-cat("  → Por cada hora de sueño adicional junto con unidad adicional de estres, las odds de enfermedad controlada se multiplican por", round(odds_ratios["sleep_hours:stress"], 3), "\n")
-cat("  → Esto representa un cambio de", round((odds_ratios["sleep_hours:stress"] - 1) * 100, 1), "% en las odds\n")
+print(kable(proptable, caption = "Impacto porcentual en los Odds", align = "lcccc"))
 ```
+
+Como se puede observar en la tabla:
+
+- **Horas de sueño:** Por cada hora de sueño adiccional, la odds de tener la enfermedad controlada aumenta en un $72,4\%$.
+
+- **estrés:** Por cada unidad de estrés, la odds de tener la enfermedad controlada aumenta en un $4,21\%$.
+
+- **Iteracción:** Si el paciente aumenta una hora su horario de sueño, sin embargo este presenta niveles de estrés más elevados, la odds de tener la enfermedad controlada disminuye en un $-0,04\%$.
 
 A continuación se representará dicha iteracción graficamente usando la  agrupacion realizada en del apartado 5.3.
 
@@ -1437,14 +1437,19 @@ ggplot(datos_imp,
   theme_minimal()
 ```
 
-Como se puede observar, en la gráfica que se ve que las rectas tienen pendientes diferentes, lo que indicaría la presencia de una iteracción significativa. Sin embargo, al ver el resumen numéricos del modelo logístico $Pr(>|z|)=0.1978$, lo que nos índica que la iteración no es significativa dentro del modelo.
+Como se puede observar, en la gráfica que se ve que las rectas tienen pendientes diferentes, lo que indicaría la presencia de una iteracción significativa. Sin embargo, al ver el resumen numéricos del modelo logístico $Pr(>|z|)=0.1978$, lo que nos índica que la iteracción no es significativa dentro del modelo.
 
 ### 7.5. Ajusta un modelo de binomial negativa para: hospital_visits=age*comorbidities. ¿Cómo influye la edad en el efecto de las comorbilidades sobre las visitas hospitalarias?
+
+A continuación realizaremos un modelo que relaciones la variable `hospital_visits` con las variables `age` y `comorbidities`.
 
 ```{r}
 modelo_bin <- glm.nb(hospital_visits ~ age*comorbidities, data = datos_imp)
 summary(modelo_bin)
 ```
+Como se puede observar la edad no influye en el efecto de las comornities sobre las visitas hospitalarias debido a que en la parte de iteracción del resumen del modelo se ve que $Pr(>|z|)=0.63449>\alpha$, siendo $\alpha=0,05$, lo que indica que la iteracción no es estadísticamente significativa en el modelo.
+
+Sin embargo, las comordities sí intervienen de forma significativa en el modelo.
 
 ### 7.6. Discute por qué, en el ámbito de la salud, las interacciones son especialmente relevantes.
 
@@ -1456,13 +1461,52 @@ En el contexto de la base de datos, se ha visto que tener una vida activa aument
 
 ## Bloque 8: Variables categóricas
 
+En este bloque analizaremos las variables categóricas, aquellas que cuyos valores representan etiquetas o categorías definidas en lugar de cantidades numéricas.
+
 ### 8.1. Ajusta un modelo lineal para: $health\_score~sex$. ¿Qué grupo presenta el mayor índice medio de salud?
+
+```{r}
+modelo_cat=lm(health_score~sex, data=datos_imp)
+summary(modelo_cat)
+```
+
+Como se puede observar en el resumen, el coeficiente en mujeres es $-1.2193$, mientras que en hombres es $$. Pese a que ambos valores indican que el puntaje de salud disminuye independientemente del sexo del paciente, este puntjae disminuye en mayor medida en pacientes masculinos.
+
+Por otro lado, el intercepto indica aquellos pacientes que no han especificado 
 
 ### 8.2. Añade bmi y activity_hours al modelo anterior. ¿Cambia el efecto del sexo al controlar por estas variables cuantitativas?
 
+```{r}
+modelo_cat_mul=lm(health_score~sex+bmi+activity_hours, data=datos_imp)
+summary(modelo_cat_mul)
+```
+
+En este modelo se puede observar como los coeficientes del modelo relacionados con el sexo del paciente se han reducido bedido a que ya no les afecta las variables `bmi`y `activity_hours`. Sin embargo ambos sexos influyen negativamente en el índice de salud de los pacientes, siendo $-0.53301$ y $-3.40881$ para mujeres y hombres respectivamente.
+
 ### 8.3. Ajusta un modelo lineal para: $health\_score~region$. Interpreta los coeficientes en términos de diferencias entre regiones.
 
+```{r}
+modelo_reg=lm(health_score~region, data=datos_imp)
+summary(modelo_reg)
+```
+
+En el resumen se puede observar como influye el índice de salud según la región de prcedencia del paciente:
+
+- **Zona de las islas:** Si el paciente proceden de islas, el índice de salud aumentará en $2.0751$ unidades.
+
+- **Zona norte:** Si el paciente proceden del norte, el índice de salud aumentará en $2.6231$ unidades.
+
+- **Zona sur:** Sin embargo, si el paciente proceden de zonas situadas en el sur, su índice de salud disminye en $-1.7800$ unidades.
+
 ### 8.4. Introduce clinic como predictor de health_score. ¿Existen diferencias sistemáticas entre clínicas?
+
+A continuación se analiza como influye el `health_score` de los pacientes según la clínica a la que acudan.
+
+```{r}
+modelo_reg=lm(health_score~clinic, data=datos_imp)
+summary(modelo_reg)
+```
+
 
 ### 8.5. Ajusta un modelo logístico para: $disease\_controlled~smoker$. ¿Qué efecto tiene el tabaquismo sobre la probabilidad de tener la enfermedad controlada?
 
