@@ -37,6 +37,7 @@ library(sandwich)
 library(car)
 library(knitr)
 library(ggeffects)
+library(pROC)
 ```
 
 ## Introducción
@@ -1367,13 +1368,13 @@ grid.arrange(p1, p2, p3, p4, ncol = 2)
 ### 6.5. Ajusta un modelo de regresión logística para: $disease\_controlled \sim bmi + activity\_hours+sleep\_hours+smoker$ Interpreta los odds ratios de cada predictor.
 
 ```{r}
+# Modelo logístico
 modelo_logist <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + smoker, data = train, family = binomial)
-
 
 # Resumen del modelo
 summary(modelo_logist)
 
-# Interpretación de coeficientes mediante odds ratios
+# Cálculo de Odds Ratios (OR) e Intervalos de Confianza al 95%
 odds_ratios <- exp(coef(modelo_logist))
 conf_intervals <- exp(confint(modelo_logist))
 
@@ -1381,31 +1382,129 @@ cat("\n=== ODDS RATIOS E INTERVALOS DE CONFIANZA ===\n")
 resultados_or <- data.frame(
   Variable = names(odds_ratios),
   OR = round(odds_ratios, 3),
-  IC_2.5 = round(conf_intervals[,1], 3),
-  IC_97.5 = round(conf_intervals[,2], 3)
+  IC_2.5 = round(conf_intervals[, 1], 3),
+  IC_97.5 = round(conf_intervals[, 2], 3),
+  row.names = NULL
 )
 print(resultados_or)
 
-# Interpretación práctica
+# Interpretación práctica adaptada a tus variables
 cat("\n=== INTERPRETACIÓN DE ODDS RATIOS ===\n")
-cat("glu (Glucosa): OR =", round(odds_ratios["glu"], 3), "\n")
-cat("  → Por cada mg/dl adicional de glucosa, las odds de diabetes se multiplican por", round(odds_ratios["glu"], 3), "\n")
-cat("  → Esto representa un cambio de", round((odds_ratios["glu"] - 1) * 100, 1), "% en las odds\n\n")
 
+# BMI
 cat("bmi (IMC): OR =", round(odds_ratios["bmi"], 3), "\n")
-cat("  → Por cada unidad adicional de IMC, las odds de diabetes se multiplican por", round(odds_ratios["bmi"], 3), "\n")
-cat("  → Esto representa un cambio de", round((odds_ratios["bmi"] - 1) * 100, 1), "% en las odds\n")
+cat("  → Por cada unidad adicional de IMC, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios["bmi"], 3), "\n")
+cat("  → Esto representa un cambio de", round((odds_ratios["bmi"] - 1) * 100, 1), "% en las odds (manteniendo el resto constante)\n\n")
+
+# Activity hours
+cat("activity_hours (Horas de actividad): OR =", round(odds_ratios["activity_hours"], 3), "\n")
+cat("  → Por cada hora adicional de actividad, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios["activity_hours"], 3), "\n")
+cat("  → Esto representa un cambio de", round((odds_ratios["activity_hours"] - 1) * 100, 1), "% en las odds (manteniendo el resto constante)\n\n")
+
+# Sleep hours
+cat("sleep_hours (Horas de sueño): OR =", round(odds_ratios["sleep_hours"], 3), "\n")
+cat("  → Por cada hora adicional de sueño, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios["sleep_hours"], 3), "\n")
+cat("  → Esto representa un cambio de", round((odds_ratios["sleep_hours"] - 1) * 100, 1), "% en las odds (manteniendo el resto constante)\n\n")
+
+# Smoker (detección automática del nombre del coeficiente, ej. "smokerYes" o "smoker")
+coef_smoker <- grep("^smoker", names(odds_ratios), value = TRUE)[1]
+cat(coef_smoker, "(Fumador): OR =", round(odds_ratios[coef_smoker], 3), "\n")
+cat("  → Respecto a la categoría de referencia (no fumador), las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[coef_smoker], 3), "\n")
+cat("  → Esto representa un cambio de", round((odds_ratios[coef_smoker] - 1) * 100, 1), "% en las odds (manteniendo el resto constante)\n")
 ```
+Según los odds ratios obtenidos del modelo logístico, las cuatro variables explicativas son estadísticamente significativa (con $p<0.05$) en el control de la enfermedad (`disease_controlled`), aunque en sentidos opuestos. 
+
+Por un lado, las horas de sueño ($OR=1.207, IC\, 95\%: [1.052,1.388]$) y las horas de actividad física ($OR=1.088, IC\, 95\%: [1.006,1.178]$) actúan como factores favorables: manteniendo constantes el resto de variables, cada hora adicional de sueño aumenta las odds de tener la enfermedad controlada en un $20.7\%$, y cada hora adicional de actividad física las incrementa en un $8.8\%$. Por el contrario, el IMC ($OR=0.932, IC\, 95\%: [0.901,0.963]$) y el tabaquismo ($OR=0.523, IC\,95\%: [0.359,0.751]$) dificultan dicho control, reduciendo las odds de tener la enfermedad controlada en un $6.8\%$ por cada unidad adicional de IMC y en un $47.7\%$ en los fumadores respecto a los no fumadores.
 
 ### 6.6. Representa la curva ROC del modelo logístico y calcula el AUC.
 
-### 6.7. Ajusta un modelo binomial logit para la adherencia:$cbind(doses\_taken, doses\_prescribed–doses_taken)~med\_adherence+stress+diet\_score$ ¿Qué variables favorecen la toma correcta de la medicación?
+```{r}
+# Predicciones en conjunto de prueba
+pred_prob <- predict(modelo_logist, newdata = test, type = "response", na.action = na.pass)
+pred_class <- factor(ifelse(pred_prob > 0.5, "Yes", "No"), 
+                     levels = levels(factor(test$disease_controlled)))
+
+# Curva ROC
+roc_curve <- roc(test$disease_controlled, pred_prob)
+auc_value <- auc(roc_curve)
+
+# Gráfico ROC
+plot(roc_curve, main = "Curva ROC - Regresión Logística", 
+     col = "blue", lwd = 2)
+text(0.6, 0.4, paste("AUC =", round(auc_value, 3)), cex = 1.2)
+
+cat("\n=== ANÁLISIS ROC ===\n")
+cat("AUC (Área bajo la curva):", round(auc_value, 3), "\n")
+
+# Interpretación del AUC
+if(auc_value >= 0.9) {
+  cat("Interpretación: Excelente discriminación\n")
+} else if(auc_value >= 0.8) {
+  cat("Interpretación: Buena discriminación\n")
+} else if(auc_value >= 0.7) {
+  cat("Interpretación: Discriminación aceptable\n")
+} else if(auc_value >= 0.6) {
+  cat("Interpretación: Discriminación pobre\n")
+} else {
+  cat("Interpretación: Sin capacidad discriminativa útil\n")
+}
+
+# Punto óptimo en la curva ROC
+coords_optimo <- coords(roc_curve, "best", ret = c("threshold", "sensitivity", "specificity"))
+cat("\nPunto óptimo:\n")
+cat("Umbral:", round(coords_optimo$threshold, 3), "\n")
+cat("Sensibilidad:", round(coords_optimo$sensitivity, 3), "\n")
+cat("Especificidad:", round(coords_optimo$specificity, 3), "\n")
+```
+
+El modelo de regresión logística para predecir el control de la enfermedad (`disease_controlled`) a partir del IMC, las horas de actividad física, las horas de sueño y el tabaquismo tiene un AUC de $0.684$, lo que indica una capacidad discriminativa pobre o moderada-baja. Existe un $68.4\%$ de probabilidad de que el modelo asigne una puntuación mayor a un paciente con la enfermedad controlada frente a uno que no la tiene. Al aplicar el umbral óptimo de $0.303$, el modelo alcanza una elevada sensibilidad del $89.7\%$ (detectando a la gran mayoría de los pacientes con la enfermedad controlada), pero con una baja especificidad del $40.8\%$, lo que implica una tasa alta de falsos positivos ($59.2\%$).   
+
+### 6.7. Ajusta un modelo binomial logit para la adherencia:$cbind(doses\_taken, doses\_prescribed–doses\_taken)~med\_adherence+stress+diet\_score$ ¿Qué variables favorecen la toma correcta de la medicación?
+
+```{r}
+modelo_adherencia <- glm(
+  cbind(doses_taken, doses_prescribed - doses_taken) ~ med_adherence + stress + diet_score,
+  data = train,
+  family = binomial(link = "logit")
+)
+
+summary(modelo_adherencia)
+
+or_adherencia <- exp(coef(modelo_adherencia))
+ic_adherencia <- exp(confint(modelo_adherencia))
+
+resultados_or <- data.frame(
+  Variable = names(or_adherencia),
+  Coef_Logit = round(coef(modelo_adherencia), 4),
+  OR = round(or_adherencia, 3),
+  IC_2.5 = round(ic_adherencia[, 1], 3),
+  IC_97.5 = round(ic_adherencia[, 2], 3),
+  p_valor = round(summary(modelo_adherencia)$coefficients[, 4], 4),
+  row.names = NULL
+)
+print(resultados_or)
+
+```
+
+Según el modelo binomial logit ajustado, las variables que favorecen significativamente la toma correcta de la medicación son la adherencia previa (`med_adherence`) y la puntuación de la dieta (`diet_score`), ya que ambas presentan coeficientes positivos y Odds Ratios superiores a 1 ($p < 0.001$).
+En concreto, manteniendo constantes el resto de variables, cada incremento de una unidad en `med_adherence` multiplica las odds de tomar correctamente una dosis prescrita por $5.165$ (un aumento del $416.5\%$), mientras que cada punto adicional en `diet_score` las multiplica por $1.102$ (un incremento del $10.2\%$).
+
 
 ### 6.8. Evalúa qué efecto tiene el nivel de estrés sobre la probabilidad de adherencia al tratamiento.
 
+Por el contrario que el resto de variables, el estrés (`stress`) actúa en al revés y reduce significativamente la adherencia ($\text{OR} = 0.990$, $p = 0.0004$), disminuyendo las odds de cumplimiento aproximadamente un $1\%$ por cada unidad.
+
 ### 6.9. Ajusta un modelo logístico incluyendo sex y region como predictores de disease_controlled. ¿Existen diferencias significativas entre grupos?
 
+```{r}
+
+```
+
 ### 6.10. Explica por qué los GLM son más apropiados que la regresión lineal para modelar variables como visitas hospitalarias, control de la enfermedad o adherencia a la medicación.
+
+```{r}
+
+```
 
 ## Bloque 7: Iteracciones
 
@@ -1413,7 +1512,7 @@ En los modelos de regresión es muy común las presencia de iteracciones entre l
 
 En este bloque se realizarán varios modelos de regresión con iteracción entre las variables para ver sus efecto conjunto y como se pueden analizar estos resultados graficamente.
 
-### 7.1. y 7.2 Ajusta un modelo lineal para las variables health_score= bmi*activity_hours y representa graficamente dicha iteracción.
+### 7.1. y 7.2 Ajusta un modelo lineal para las variables health_score= bmi\*activity_hours y representa graficamente dicha iteracción.
 
 En este apartado se ha realizado un modelo de regresión lineal con la variable respuesta `health_score` y como variables predictoras `bmi` y `activity_hours` junto con sus iteracciones.
 
@@ -1424,7 +1523,8 @@ summary(modelo_it)
 
 Como se puede observar, el modelo explica un $55,27\%$ de la variabilidad total, donde por cada unidad de aumento de el índice de peso corporal, el puntaje de salud disminuye en $-2.210$ unidades, mientras que si las horas de actividad del paciente aumentan, este aumentarán en $5.420$ unidades.
 
-Por otro lado, si se observa la iteración entre ambas variables predictoras podemos ver que si el indice de peso corporal (`bmi`) del paciente aumenta, pero al mismo tiempo realiza más horas de ejercicio, el puntaje de salud del paciente disminuye en menor medida que si se mantienen las horas de actividad física contantes en $-0.057$ unidades. Sin embargo, $Pr(>|t|)=0,191$, lo que nos indica que esta iteracción no es estadisticamente significativa.
+Por otro lado, si se observa la iteración entre ambas variables predictoras podemos ver que si el indice de peso corporal (`bmi`) del paciente aumenta, pero al mismo tiempo realiza más horas de ejercicio, el puntaje de salud del paciente disminuye en menor medida que si se mantienen las horas de actividad física contantes en $-0.057$ unidades.
+Sin embargo, $Pr(>|t|)=0,191$, lo que nos indica que esta iteracción no es estadisticamente significativa.
 
 A continuación se ha realizado la gráfica que representa la interacción `health_score` frente a `bmi` para distintos niveles de `activity_hours`, donde se ha dividido la variable en tres grupos: "pocas horas", "horas moderadas" y "muchas horas".
 
@@ -1442,9 +1542,10 @@ ggplot(datos_imp, aes(x = bmi, y = health_score, color = ej_grupo)) +
   theme_minimal()
 ```
 
-Pese a que en la gráfica que se ve la las rectas tienen pendientes diferentes, lo que indicaría la presencia de una iteracción significativa, el resumen numérico del modelo indica que no es el caso. Esto podría deberse a que hay un ruido aleatorio en el dataset o que el test no tiene sufuenciente poder predictivo, lo que explicaría el $R^2$ ajustado bajo.
+Pese a que en la gráfica que se ve la las rectas tienen pendientes diferentes, lo que indicaría la presencia de una iteracción significativa, el resumen numérico del modelo indica que no es el caso.
+Esto podría deberse a que hay un ruido aleatorio en el dataset o que el test no tiene sufuenciente poder predictivo, lo que explicaría el $R^2$ ajustado bajo.
 
-### 7.3 y 7.4. Ajusta un modelo logístico para disease_controlled=sleep_hours*stress. Interpretación del efecto combinado del sueño y el estrés en el control de la enfermedad junto con su representación gráfica.
+### 7.3 y 7.4. Ajusta un modelo logístico para disease_controlled=sleep_hours\*stress. Interpretación del efecto combinado del sueño y el estrés en el control de la enfermedad junto con su representación gráfica.
 
 Para la interpretación del modelo logístico usaremos odds ratios:
 
@@ -1477,7 +1578,7 @@ Como se puede observar en la tabla:
 
 - **Iteracción:** Si el paciente aumenta una hora su horario de sueño, sin embargo este presenta niveles de estrés más elevados, la odds de tener la enfermedad controlada disminuye en un $-0,04\%$.
 
-A continuación se representará dicha iteracción graficamente usando la  agrupacion realizada en del apartado 5.3.
+A continuación se representará dicha iteracción graficamente usando la agrupacion realizada en del apartado 5.3.
 
 ```{r}
 ggplot(datos_imp,
@@ -1499,9 +1600,10 @@ ggplot(datos_imp,
   theme_minimal()
 ```
 
-Como se puede observar, en la gráfica que se ve que las rectas tienen pendientes diferentes, lo que indicaría la presencia de una iteracción significativa. Sin embargo, al ver el resumen numéricos del modelo logístico $Pr(>|z|)=0.1978$, lo que nos índica que la iteracción no es significativa dentro del modelo.
+Como se puede observar, en la gráfica que se ve que las rectas tienen pendientes diferentes, lo que indicaría la presencia de una iteracción significativa.
+Sin embargo, al ver el resumen numéricos del modelo logístico $Pr(>|z|)=0.1978$, lo que nos índica que la iteracción no es significativa dentro del modelo.
 
-### 7.5. Ajusta un modelo de binomial negativa para: hospital_visits=age*comorbidities. ¿Cómo influye la edad en el efecto de las comorbilidades sobre las visitas hospitalarias?
+### 7.5. Ajusta un modelo de binomial negativa para: hospital_visits=age\*comorbidities. ¿Cómo influye la edad en el efecto de las comorbilidades sobre las visitas hospitalarias?
 
 A continuación realizaremos un modelo que relaciones la variable `hospital_visits` con las variables `age` y `comorbidities`.
 
@@ -1509,6 +1611,7 @@ A continuación realizaremos un modelo que relaciones la variable `hospital_visi
 modelo_bin <- glm.nb(hospital_visits ~ age*comorbidities, data = datos_imp)
 summary(modelo_bin)
 ```
+
 Como se puede observar la edad no influye en el efecto de las comornities sobre las visitas hospitalarias debido a que en la parte de iteracción del resumen del modelo se ve que $Pr(>|z|)=0.63449>\alpha$, siendo $\alpha=0,05$, lo que indica que la iteracción no es estadísticamente significativa en el modelo.
 
 Sin embargo, las comordities sí intervienen de forma significativa en el modelo.
@@ -1517,9 +1620,11 @@ Sin embargo, las comordities sí intervienen de forma significativa en el modelo
 
 En el ámbito sanitario estudiar la iteracicón entre las varaibles es importante porque los resultados epimediológicos no suelen deberse a un solo factor aislado.
 
-Los habitos de riesgo como el tabaquismo o el alcoholismo aumenta el riesgo de padecer una enfermedad complicada. Sin embargo, cuando estas conductas se combinan junto con otras prácticas, el consumo de drogas, las posibilidades  de padecer la enfermedad son muchos mayores que si solo se tiene en cuenta de forma aislada el tabaquismo.
+Los habitos de riesgo como el tabaquismo o el alcoholismo aumenta el riesgo de padecer una enfermedad complicada.
+Sin embargo, cuando estas conductas se combinan junto con otras prácticas, el consumo de drogas, las posibilidades de padecer la enfermedad son muchos mayores que si solo se tiene en cuenta de forma aislada el tabaquismo.
 
-En el contexto de la base de datos, se ha visto que tener una vida activa aumenta el puntaje de salud. sin embargo, si el paciente es fumador, esta mejora se atenuaría.
+En el contexto de la base de datos, se ha visto que tener una vida activa aumenta el puntaje de salud.
+sin embargo, si el paciente es fumador, esta mejora se atenuaría.
 
 ## Bloque 8: Variables categóricas
 
@@ -1532,9 +1637,10 @@ modelo_cat=lm(health_score~sex, data=datos_imp)
 summary(modelo_cat)
 ```
 
-Como se puede observar en el resumen, el coeficiente en mujeres es $-1.2193$, mientras que en hombres es $$. Pese a que ambos valores indican que el puntaje de salud disminuye independientemente del sexo del paciente, este puntjae disminuye en mayor medida en pacientes masculinos.
+Como se puede observar en el resumen, el coeficiente en mujeres es $-1.2193$, mientras que en hombres es \$\$.
+Pese a que ambos valores indican que el puntaje de salud disminuye independientemente del sexo del paciente, este puntjae disminuye en mayor medida en pacientes masculinos.
 
-Por otro lado, el intercepto indica aquellos pacientes que no han especificado 
+Por otro lado, el intercepto indica aquellos pacientes que no han especificado
 
 ### 8.2. Añade bmi y activity_hours al modelo anterior. ¿Cambia el efecto del sexo al controlar por estas variables cuantitativas?
 
@@ -1543,7 +1649,8 @@ modelo_cat_mul=lm(health_score~sex+bmi+activity_hours, data=datos_imp)
 summary(modelo_cat_mul)
 ```
 
-En este modelo se puede observar como los coeficientes del modelo relacionados con el sexo del paciente se han reducido bedido a que ya no les afecta las variables `bmi`y `activity_hours`. Sin embargo ambos sexos influyen negativamente en el índice de salud de los pacientes, siendo $-0.53301$ y $-3.40881$ para mujeres y hombres respectivamente.
+En este modelo se puede observar como los coeficientes del modelo relacionados con el sexo del paciente se han reducido bedido a que ya no les afecta las variables `bmi`y `activity_hours`.
+Sin embargo ambos sexos influyen negativamente en el índice de salud de los pacientes, siendo $-0.53301$ y $-3.40881$ para mujeres y hombres respectivamente.
 
 ### 8.3. Ajusta un modelo lineal para: $health\_score~region$. Interpreta los coeficientes en términos de diferencias entre regiones.
 
@@ -1568,7 +1675,6 @@ A continuación se analiza como influye el `health_score` de los pacientes segú
 modelo_reg=lm(health_score~clinic, data=datos_imp)
 summary(modelo_reg)
 ```
-
 
 ### 8.5. Ajusta un modelo logístico para: $disease\_controlled~smoker$. ¿Qué efecto tiene el tabaquismo sobre la probabilidad de tener la enfermedad controlada?
 
