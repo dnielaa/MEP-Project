@@ -1369,7 +1369,7 @@ grid.arrange(p1, p2, p3, p4, ncol = 2)
 
 ```{r}
 # Modelo logístico
-modelo_logist <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + smoker, data = train, family = binomial)
+modelo_logist <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + factor(smoker), data = train, family = binomial)
 
 # Resumen del modelo
 summary(modelo_logist)
@@ -1497,14 +1497,50 @@ Por el contrario que el resto de variables, el estrés (`stress`) actúa en al r
 ### 6.9. Ajusta un modelo logístico incluyendo sex y region como predictores de disease_controlled. ¿Existen diferencias significativas entre grupos?
 
 ```{r}
+modelo_logist_ampliado <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + factor(smoker) + factor(sex) + factor(region), data = train, family = binomial)
 
+summary(modelo_logist_ampliado)
+
+# Interpretación de coeficientes mediante odds ratios
+odds_ratios <- exp(coef(modelo_logist_ampliado))
+conf_intervals <- exp(confint(modelo_logist_ampliado))
+
+cat("\n=== ODDS RATIOS E INTERVALOS DE CONFIANZA ===\n")
+resultados_or <- data.frame(
+  Variable = names(odds_ratios),
+  OR = round(odds_ratios, 3),
+  IC_2.5 = round(conf_intervals[, 1], 3),
+  IC_97.5 = round(conf_intervals[, 2], 3),
+  row.names = NULL
+)
+print(resultados_or)
+
+# Interpretación práctica
+cat("\n=== INTERPRETACIÓN DE ODDS RATIOS ===\n")
+
+# Variables categóricas
+vars_categoricas <- setdiff(names(odds_ratios), c("(Intercept)", names(vars_continuas)))
+
+for (v in vars_categoricas) {
+  cat(v, ": OR =", round(odds_ratios[v], 3), "\n")
+  cat("  → Respecto a su categoría de referencia, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[v], 3), "\n")
+  cat("  → Esto representa un cambio de", round((odds_ratios[v] - 1) * 100, 1), "% en las odds\n\n")
+}
 ```
+
+Según los odds ratios y los p-valores obtenidos en el modelo logístico ampliado, no existen diferencias estadísticamente significativas ($p < 0.05$) entre los grupos definidos por `sex` y `region` en el control de la enfermedad (`disease_controlled`), manteniendo constantes el resto de variables explicativas. 
+
+En concreto, respecto a la categoría de referencia de `sex` (Hombre), ni Mujer ($\text{OR} = 0.980$, $-2\%$; $p = 0.901$) ni Otro ($\text{OR} = 1.056$, $+5.6\%$; $p = 0.932$) muestran diferencias significativas. 
+
+De forma similar, frente a la región de referencia (Centro), ninguna zona geográfica alcanza la significatividad estadística al nivel $\alpha = 0.05$, ni en Islas ($\text{OR} = 1.150$, $+15\%$; $p = 0.664$), ni en Sur ($\text{OR} = 1.223$, $+22.3\%$; $p = 0.321$), ni en Norte ($\text{OR} = 1.389$, $+38.9\%$; $p = 0.088$, que presenta únicamente una leve tendencia marginal al $10\%$). 
+
+En definitiva, una vez ajustado el modelo por IMC, actividad física, horas de sueño y tabaquismo, ni el sexo ni la región influyen significativamente en el control de la enfermedad.  
 
 ### 6.10. Explica por qué los GLM son más apropiados que la regresión lineal para modelar variables como visitas hospitalarias, control de la enfermedad o adherencia a la medicación.
 
-```{r}
+Los GLM funcionan mejor que la regresión lineal porque estas variables clínicas no siguen una distribución normal ni tienen varianza constante, lo que en un modelo lineal daría resultados poco coherentes.
 
-```
+Los GLM evitan esto adaptando el modelo al tipo de dato mediante una distribución y una función de enlace. De este modo, las predicciones siempre tienen sentido práctico y los resultados son fáciles de interpretar mediante Odds Ratios o las tasas de incidencia (IRR).
 
 ## Bloque 7: Iteracciones
 
@@ -1678,9 +1714,19 @@ summary(modelo_reg)
 
 ### 8.5. Ajusta un modelo logístico para: $disease\_controlled~smoker$. ¿Qué efecto tiene el tabaquismo sobre la probabilidad de tener la enfermedad controlada?
 
+```{r}
+modelo_logist_smoker <- glm(disease_controlled ~ smoker, data = datos_imp)
+summary(modelo_logist_smoker)
+```
+
 ### 8.6. Representa un gráfico de cajas de health_score por region. ¿Coinciden las diferencias visuales con las estimadas por el modelo lineal?
 
+
+
 ### 8.7. Ajusta un modelo múltiple que combine variables categóricas (sex, region) y cuantitativas (bmi, sleep_hours). Interpreta los resultados.
+
+```{r}
+```
 
 ## Bloque 9: Evaluación y comparación de modelos
 
