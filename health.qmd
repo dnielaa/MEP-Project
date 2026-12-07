@@ -38,6 +38,7 @@ library(car)
 library(knitr)
 library(ggeffects)
 library(pROC)
+library(caret)
 ```
 
 ## Introducción
@@ -710,18 +711,13 @@ summary(modelo_cuadratico)
 anova(modelo_hs_bmi, modelo_cuadratico_bmi)
 ```
 
-------------------------------------------------------------------------
+Se ha ajustado el modelo incorporando el término BMI\^2 El coeficiente de BMI\^2 es negativo (-0.27) y su p-valor es menor que 0.05 por lo que es estadísticamente significativo e indica la existencia de una relación no lineal entre BMI y health_score con una curvatura cóncava hacia abajo.
 
----
-Se ha ajustado el modelo incorporando el término BMI^2
-El coeficiente de BMI^2 es negativo (-0.27) y su p-valor es menor que 0.05 por lo que es estadísticamente significativo que indica la existencia de una relación no lineal entre BMI y healthscore con una curvatura cóncava hacia abajo.
+El modelo explica el 58.54% de la variablidad de health_score de la muestra.
 
-El modelo explica el 58.54% de la variablidad de healthscore de la muestra.
-
-Para comparar el modelo lineal simple con el modelo cuadrádico se ha realizado un contrste ANOVA obteniendo un estadístico F de 454.4. Como el p-valor de éste es menor a 0.05 se rechaza la hipótesis nula y se concluye que la incorporación del término BMI^2 mejora el ajuste del modelo. En consecuencia, se prefiere el modelo cuadrático al modelo lineal simple
----
-
-------------------------------------------------------------------------
+Para comparar el modelo lineal simple con el modelo cuadrádico se ha realizado un contraste ANOVA obteniendo un estadístico F de 454.4.
+Como el p-valor de éste es menor a 0.05 se rechaza la hipótesis nula y se concluye que la incorporación del término BMI\^2 mejora el ajuste del modelo.
+En consecuencia, se prefiere el modelo cuadrático al modelo lineal simple
 
 ### 4.2. Representa la relación entre health_score y age. ¿Observas una forma cuadrática (descenso tras cierta edad)?
 
@@ -729,9 +725,9 @@ Para comparar el modelo lineal simple con el modelo cuadrádico se ha realizado 
 ggplot(health_df, aes(x = age, y = health_score)) + geom_point(alpha = 0.7, color="blue") + geom_smooth(method = "lm",formula = y~x+I(x^2), se = TRUE, color = "red") + labs(title = "Relación entre índice de salud y edad", x = "edad", y = "indice de salud") + theme_minimal()
 ```
 
----
-Tras la representación, se observa una ligera forma de U invertida. El índice de salud aumenta suavemente con la edad y posteriormente disminuye. Sin embargo, la curva es casi horizontal y los puntos presentan una gran dispersión por lo que la relación parece débil.
----
+Tras la representación, se observa una ligera forma de U invertida.
+El índice de salud aumenta suavemente con la edad y posteriormente disminuye.
+Sin embargo, la curva es casi horizontal y los puntos presentan una gran dispersión por lo que la relación parece débil.
 
 ### 4.3. Introduce una variable dicotómica para sleep_hours (\<6h vs ≥6h) y ajústala como predictor de health_score. ¿Qué impacto tiene el descanso insuficiente?
 
@@ -771,6 +767,13 @@ summary(modelo_dicotomico_imp)
 anova(modelo_cuadratico_imp,modelo_dicotomico_imp)
 ```
 
+El coeficiente de “Menor que 6” es -6.09858.
+Como el grupo de referencia es “Mayor o igual que 6”, el modelo estima que quienes duermen menos de 6 horas tienen un health_score medio de -6.09858 puntos.
+La asociación es estadísticamente significativa (p-valor = 1,29\*10\^-9).
+
+La comparación entre modelos también indica que añadir la variable de sueño mejora el ajuste, el test F da F = 37.56 con p-valor= 1.287\*10^-9^.
+El R^2^ pasa de 0.5757 a 0.5915.
+
 ### 4.4. Representa health_score frente a stress usando un suavizado LOESS. ¿Qué tipo de relación aparece?
 
 ```{r}
@@ -792,11 +795,13 @@ ggplot(data =health_df, aes(x = stress, y = health_score)) +
 
 ```
 
+Aparece una relación no lineal, con forma de U invertida.
+La curva LOESS sube cuando el estrés pasa de bajo a intermedio, se mantiene entre 40 y 60 y desciende a partir de ahí.
+Los niveles altos de estrés se asocian con un health_score más bajo que los niveles intermedios.
+
 ### 4.5. Ajusta un spline sobre activity_hours y compáralo con el modelo lineal.
 
----
 Para comparar el modelo lineal con el spline vamos a utilizar los datos imputados (llamada `datos_imp`), para que ambos cuenten con el mismo número de observaciones permitiendo así una comparación más consistente.
----
 
 ```{r}
 #Creamos el modelo spline
@@ -805,8 +810,11 @@ modelo_spline <- lm(health_score ~ bs(activity_hours, df = 3), data = datos_imp)
 modelo_hs_act<-lm(health_score ~ activity_hours, data = datos_imp)
 #comparación anova
 anova(modelo_spline,modelo_hs_act)
-
 ```
+
+Se han comparado un modelo lineal con un spline para analizar la relación entre las horas de actividad y el índice de salud.
+El spline ha mejorado el ajuste F=9.7155 con p-valor=6.641\*10^-05^ .
+Esto aporta evidencia de una relación no lineal.
 
 ### 4.6. Crea un modelo piecewise en bmi (≤30 vs \>30) para explicar health_score. ¿Qué diferencias observas?
 
@@ -821,6 +829,10 @@ modelo_piecewise <- lm(health_score ~ bmi + bmi_30,
 anova(modelo_hs_bmi_imp,modelo_piecewise)
 
 ```
+
+Se ha ajustado un modelo lineal por tramos para estudiar la relación entre el IMC y el índice de salud, permitiendo que la pendiente cambiara en bmi=30.
+El modelo por tramos ha mejoradp el ajuste F=348.78, p-valor=2.2\*10^-16^.
+Por lo que hay evidencia estadísticamente significativa de que la pendiente es distinta entre los dos tramos.
 
 ### 4.7. Evalúa el AIC entre modelos lineal, cuadrático y piecewise para bmi. ¿Cuál es preferible?
 
@@ -841,27 +853,34 @@ cat("Modelo preferible según AIC:",
     names(comparacion_AIC)[mejor_AIC])
 ```
 
+Se han comparado tres modelos para explicar el índice de salud a partir de bmi.
+El modelo cuadrático obtuvo el menor AIC (7551,888), seguido del modelo lineal por tramos (7711,825) y del lineal simple (8008,822).
+Por tanto, según este criterio, el modelo cuadrático es el mejor.
+
 ### 4.8. Representa gráficamente las predicciones del modelo piecewise frente a las observaciones reales.
 
 ```{r}
 #Predicciones del modelo picewise (nueva col)
 datos_imp$predicciones<-predict(modelo_piecewise)
 #Gráfico
-
-ggplot(data = datos_imp, aes(x = bmi, y = predicciones)) +
-  geom_point(alpha = 0.6, color = "blue") +
+ggplot(datos_imp, aes(x = health_score, y = predicciones)) +
+  geom_point(alpha = 0.7, color = "steelblue") +
   geom_abline(
-    slope = 1,
     intercept = 0,
+    slope = 1,
     color = "red",
     linetype = "dashed"
   ) +
-  geom_smooth(method = "lm",
-              se = FALSE,
-              color = "orange") +
-  labs(title = "Predicciones Piecewise vs. Observaciones Reales", x = "bmi real", y = "bmi predicho") +
+  labs(
+    title = "Modelo por tramos: predicciones frente a valores reales",
+    x = "Valor real de health_score",
+    y = "Valor predicho de health_score"
+  ) +
   theme_minimal()
 ```
+
+Las predicciones del modelo se concentran entre 50 y 70 puntos para un rango observados.
+El modelo tiende a sobreestimar muchos valores bajos y a subestimar los más altos.
 
 ### 4.9. Ajusta un modelo con transformación logarítmica$health\_score \sim log(cholesterol)$ e interpreta el coeficiente.
 
@@ -872,10 +891,18 @@ modelo_log <- lm(health_score ~ log(cholesterol),
 
 summary(modelo_log)
 
-coef(modelo_log)
+coef(modelo_log)z
 ```
 
+El coeficiente de log(cholesterol) es de -14.07219.
+Es estadísticamente significativo (p-valor=2.01\*10^-5^), aunque el modelo explica solo el 1,85 % de la variabilidad observada en el health_score (R^2^=0.0185).
+
 ### 4.10. Explica por qué, en el ámbito de la salud, es importante detectar y modelar efectos no lineales (ej. sueño, IMC, estrés).
+
+En el análisis se ha explorado si la relación entre las variables y el índice de salud cambia a lo largo de su recorrido.
+En salud, esto importa porque una misma variación puede asociarse con cambios distintos en el índice según el valor de partida.
+Si resumimos toda la relación con una sola pendiente, podemos pasar por alto tramos donde el índice apenas varía, cambia con más rapidez o incluso cambia de dirección.
+Los modelos no lineales permiten describir esos patrones con más precisión.
 
 ## Bloque 5: Heterocedastidad
 
@@ -1412,9 +1439,11 @@ cat(coef_smoker, "(Fumador): OR =", round(odds_ratios[coef_smoker], 3), "\n")
 cat("  → Respecto a la categoría de referencia (no fumador), las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[coef_smoker], 3), "\n")
 cat("  → Esto representa un cambio de", round((odds_ratios[coef_smoker] - 1) * 100, 1), "% en las odds (manteniendo el resto constante)\n")
 ```
-Según los odds ratios obtenidos del modelo logístico, las cuatro variables explicativas son estadísticamente significativa (con $p<0.05$) en el control de la enfermedad (`disease_controlled`), aunque en sentidos opuestos. 
 
-Por un lado, las horas de sueño ($OR=1.207, IC\, 95\%: [1.052,1.388]$) y las horas de actividad física ($OR=1.088, IC\, 95\%: [1.006,1.178]$) actúan como factores favorables: manteniendo constantes el resto de variables, cada hora adicional de sueño aumenta las odds de tener la enfermedad controlada en un $20.7\%$, y cada hora adicional de actividad física las incrementa en un $8.8\%$. Por el contrario, el IMC ($OR=0.932, IC\, 95\%: [0.901,0.963]$) y el tabaquismo ($OR=0.523, IC\,95\%: [0.359,0.751]$) dificultan dicho control, reduciendo las odds de tener la enfermedad controlada en un $6.8\%$ por cada unidad adicional de IMC y en un $47.7\%$ en los fumadores respecto a los no fumadores.
+Según los odds ratios obtenidos del modelo logístico, las cuatro variables explicativas son estadísticamente significativa (con $p<0.05$) en el control de la enfermedad (`disease_controlled`), aunque en sentidos opuestos.
+
+Por un lado, las horas de sueño ($OR=1.207, IC\, 95\%: [1.052,1.388]$) y las horas de actividad física ($OR=1.088, IC\, 95\%: [1.006,1.178]$) actúan como factores favorables: manteniendo constantes el resto de variables, cada hora adicional de sueño aumenta las odds de tener la enfermedad controlada en un $20.7\%$, y cada hora adicional de actividad física las incrementa en un $8.8\%$.
+Por el contrario, el IMC ($OR=0.932, IC\, 95\%: [0.901,0.963]$) y el tabaquismo ($OR=0.523, IC\,95\%: [0.359,0.751]$) dificultan dicho control, reduciendo las odds de tener la enfermedad controlada en un $6.8\%$ por cada unidad adicional de IMC y en un $47.7\%$ en los fumadores respecto a los no fumadores.
 
 ### 6.6. Representa la curva ROC del modelo logístico y calcula el AUC.
 
@@ -1457,7 +1486,9 @@ cat("Sensibilidad:", round(coords_optimo$sensitivity, 3), "\n")
 cat("Especificidad:", round(coords_optimo$specificity, 3), "\n")
 ```
 
-El modelo de regresión logística para predecir el control de la enfermedad (`disease_controlled`) a partir del IMC, las horas de actividad física, las horas de sueño y el tabaquismo tiene un AUC de $0.684$, lo que indica una capacidad discriminativa pobre o moderada-baja. Existe un $68.4\%$ de probabilidad de que el modelo asigne una puntuación mayor a un paciente con la enfermedad controlada frente a uno que no la tiene. Al aplicar el umbral óptimo de $0.303$, el modelo alcanza una elevada sensibilidad del $89.7\%$ (detectando a la gran mayoría de los pacientes con la enfermedad controlada), pero con una baja especificidad del $40.8\%$, lo que implica una tasa alta de falsos positivos ($59.2\%$).   
+El modelo de regresión logística para predecir el control de la enfermedad (`disease_controlled`) a partir del IMC, las horas de actividad física, las horas de sueño y el tabaquismo tiene un AUC de $0.684$, lo que indica una capacidad discriminativa pobre o moderada-baja.
+Existe un $68.4\%$ de probabilidad de que el modelo asigne una puntuación mayor a un paciente con la enfermedad controlada frente a uno que no la tiene.
+Al aplicar el umbral óptimo de $0.303$, el modelo alcanza una elevada sensibilidad del $89.7\%$ (detectando a la gran mayoría de los pacientes con la enfermedad controlada), pero con una baja especificidad del $40.8\%$, lo que implica una tasa alta de falsos positivos ($59.2\%$).
 
 ### 6.7. Ajusta un modelo binomial logit para la adherencia:$cbind(doses\_taken, doses\_prescribed–doses\_taken)~med\_adherence+stress+diet\_score$ ¿Qué variables favorecen la toma correcta de la medicación?
 
@@ -1489,7 +1520,6 @@ print(resultados_or)
 Según el modelo binomial logit ajustado, las variables que favorecen significativamente la toma correcta de la medicación son la adherencia previa (`med_adherence`) y la puntuación de la dieta (`diet_score`), ya que ambas presentan coeficientes positivos y Odds Ratios superiores a 1 ($p < 0.001$).
 En concreto, manteniendo constantes el resto de variables, cada incremento de una unidad en `med_adherence` multiplica las odds de tomar correctamente una dosis prescrita por $5.165$ (un aumento del $416.5\%$), mientras que cada punto adicional en `diet_score` las multiplica por $1.102$ (un incremento del $10.2\%$).
 
-
 ### 6.8. Evalúa qué efecto tiene el nivel de estrés sobre la probabilidad de adherencia al tratamiento.
 
 Por el contrario que el resto de variables, el estrés (`stress`) actúa en al revés y reduce significativamente la adherencia ($\text{OR} = 0.990$, $p = 0.0004$), disminuyendo las odds de cumplimiento aproximadamente un $1\%$ por cada unidad.
@@ -1518,29 +1548,30 @@ print(resultados_or)
 # Interpretación práctica
 cat("\n=== INTERPRETACIÓN DE ODDS RATIOS ===\n")
 
-# Variables categóricas
-vars_categoricas <- setdiff(names(odds_ratios), c("(Intercept)", names(vars_continuas)))
-
-for (v in vars_categoricas) {
-  cat(v, ": OR =", round(odds_ratios[v], 3), "\n")
-  cat("  → Respecto a su categoría de referencia, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[v], 3), "\n")
-  cat("  → Esto representa un cambio de", round((odds_ratios[v] - 1) * 100, 1), "% en las odds\n\n")
-}
+# # Variables categóricas
+# vars_categoricas <- setdiff(names(odds_ratios), c("(Intercept)", names(vars_continuas)))
+# 
+# for (v in vars_categoricas) {
+#   cat(v, ": OR =", round(odds_ratios[v], 3), "\n")
+#   cat("  → Respecto a su categoría de referencia, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[v], 3), "\n")
+#   cat("  → Esto representa un cambio de", round((odds_ratios[v] - 1) * 100, 1), "% en las odds\n\n")
+# }
 ```
 
-Según los odds ratios y los p-valores obtenidos en el modelo logístico ampliado, no existen diferencias estadísticamente significativas ($p < 0.05$) entre los grupos definidos por `sex` y `region` en el control de la enfermedad (`disease_controlled`), manteniendo constantes el resto de variables explicativas. 
+Según los odds ratios y los p-valores obtenidos en el modelo logístico ampliado, no existen diferencias estadísticamente significativas ($p < 0.05$) entre los grupos definidos por `sex` y `region` en el control de la enfermedad (`disease_controlled`), manteniendo constantes el resto de variables explicativas.
 
-En concreto, respecto a la categoría de referencia de `sex` (Hombre), ni Mujer ($\text{OR} = 0.980$, $-2\%$; $p = 0.901$) ni Otro ($\text{OR} = 1.056$, $+5.6\%$; $p = 0.932$) muestran diferencias significativas. 
+En concreto, respecto a la categoría de referencia de `sex` (Hombre), ni Mujer ($\text{OR} = 0.980$, $-2\%$; $p = 0.901$) ni Otro ($\text{OR} = 1.056$, $+5.6\%$; $p = 0.932$) muestran diferencias significativas.
 
-De forma similar, frente a la región de referencia (Centro), ninguna zona geográfica alcanza la significatividad estadística al nivel $\alpha = 0.05$, ni en Islas ($\text{OR} = 1.150$, $+15\%$; $p = 0.664$), ni en Sur ($\text{OR} = 1.223$, $+22.3\%$; $p = 0.321$), ni en Norte ($\text{OR} = 1.389$, $+38.9\%$; $p = 0.088$, que presenta únicamente una leve tendencia marginal al $10\%$). 
+De forma similar, frente a la región de referencia (Centro), ninguna zona geográfica alcanza la significatividad estadística al nivel $\alpha = 0.05$, ni en Islas ($\text{OR} = 1.150$, $+15\%$; $p = 0.664$), ni en Sur ($\text{OR} = 1.223$, $+22.3\%$; $p = 0.321$), ni en Norte ($\text{OR} = 1.389$, $+38.9\%$; $p = 0.088$, que presenta únicamente una leve tendencia marginal al $10\%$).
 
-En definitiva, una vez ajustado el modelo por IMC, actividad física, horas de sueño y tabaquismo, ni el sexo ni la región influyen significativamente en el control de la enfermedad.  
+En definitiva, una vez ajustado el modelo por IMC, actividad física, horas de sueño y tabaquismo, ni el sexo ni la región influyen significativamente en el control de la enfermedad.
 
 ### 6.10. Explica por qué los GLM son más apropiados que la regresión lineal para modelar variables como visitas hospitalarias, control de la enfermedad o adherencia a la medicación.
 
 Los GLM funcionan mejor que la regresión lineal porque estas variables clínicas no siguen una distribución normal ni tienen varianza constante, lo que en un modelo lineal daría resultados poco coherentes.
 
-Los GLM evitan esto adaptando el modelo al tipo de dato mediante una distribución y una función de enlace. De este modo, las predicciones siempre tienen sentido práctico y los resultados son fáciles de interpretar mediante Odds Ratios o las tasas de incidencia (IRR).
+Los GLM evitan esto adaptando el modelo al tipo de dato mediante una distribución y una función de enlace.
+De este modo, las predicciones siempre tienen sentido práctico y los resultados son fáciles de interpretar mediante Odds Ratios o las tasas de incidencia (IRR).
 
 ## Bloque 7: Iteracciones
 
@@ -1721,8 +1752,6 @@ summary(modelo_logist_smoker)
 
 ### 8.6. Representa un gráfico de cajas de health_score por region. ¿Coinciden las diferencias visuales con las estimadas por el modelo lineal?
 
-
-
 ### 8.7. Ajusta un modelo múltiple que combine variables categóricas (sex, region) y cuantitativas (bmi, sleep_hours). Interpreta los resultados.
 
 ```{r}
@@ -1732,17 +1761,113 @@ summary(modelo_logist_smoker)
 
 ### 9.1. Divide el dataset en conjunto de entrenamiento (70%) y prueba (30%).
 
+```{r}
+indices_entrenamiento <- createDataPartition(datos_imp$health_score, p = 0.7, list = FALSE)
+datos_entrenamiento <- datos_imp[indices_entrenamiento, ]
+datos_prueba <- datos_imp[-indices_entrenamiento, ]
+```
+
 ### 9.2. Ajusta un modelo lineal simple: $health\_score~bmi$.
+
+```{r}
+modelo_lineal_entrenamiento <- lm(health_score ~ bmi, data=datos_entrenamiento)
+```
 
 ### 9.3. Ajusta un modelo múltiple que incluya términos cuadráticos: $health\_score~bmi+I(bmi2)+activity\_hours+sleep\_hours+stress$.
 
+```{r}
+modelo_multiple_entrenamiento <- lm(health_score~bmi+I(bmi^2)+activity_hours+sleep_hours+stress, data=datos_entrenamiento) 
+```
+
 ### 9.4. Calcula el RMSE y MAE en el conjunto de prueba para ambos modelos. ¿Cuál predice mejor?
+
+```{r}
+pred_lineal <- predict(modelo_lineal_entrenamiento, newdata = datos_prueba, type = "response")
+pred_multiple_cuadratico <- predict(modelo_multiple_entrenamiento,
+                                    newdata = datos_prueba,
+                                    type = "response")
+# RMSE y MAE
+rmse_comparacion <- data.frame(Modelo = c("Lineal", "Múltiple cuadrático"),
+                              RMSE = c(sqrt(mean((datos_prueba$health_score - pred_lineal)^2
+                              )), sqrt(mean((datos_prueba$health_score - pred_multiple_cuadratico)^2
+                              ))))
+print(rmse_comparacion)
+mejor_modelo <- rmse_comparacion$Modelo[which.min(rmse_comparacion$RMSE)]
+cat("\nMejor modelo según RMSE:", mejor_modelo, "\n")
+
+mae_comparison <- data.frame(Modelo = c("Lineal", "Múltiple cuadrático"),
+                             MAE = c(mean(abs(
+                               datos_prueba$health_score - pred_lineal
+                             )), mean(
+                               abs(datos_prueba$health_score - pred_multiple_cuadratico)
+                             )))
+print(mae_comparison)
+mejor_modelo <- mae_comparison$Modelo[which.min(mae_comparison$MAE)]
+cat("\nMejor modelo según MAE:", mejor_modelo, "\n")
+```
 
 ### 9.5. Compara los modelos anteriores usando AIC y BIC en el conjunto de entrenamiento. ¿Coinciden los criterios de información con las métricas de error predictivo?
 
+```{r}
+AIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento)
+BIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento)
+```
+
 ### 9.6. Ajusta un modelo que incluya variables categóricas (sex, region) además de las cuantitativas. ¿Mejora el ajuste global?
 
+```{r}
+modelo_categorico_entrenamiento <- lm(health_score ~ bmi+sex+region, data=datos_entrenamiento)
+
+pred_categorico <- predict(modelo_categorico_entrenamiento, newdata = datos_prueba, type = "response")
+
+# RMSE y MAE
+rmse_comparacion <- data.frame(Modelo = c("Lineal", "Múltiple cuadrático", "Categórico"),
+                               RMSE = c(sqrt(mean((datos_prueba$health_score - pred_lineal)^2
+                               )), sqrt(mean((datos_prueba$health_score - pred_multiple_cuadratico)^2)), sqrt(mean((datos_prueba$health_score - pred_categorico)^2))
+                               ))
+print(rmse_comparacion)
+mejor_modelo <- rmse_comparacion$Modelo[which.min(rmse_comparacion$RMSE)]
+cat("\nMejor modelo según RMSE:", mejor_modelo, "\n")
+
+mae_comparison <- data.frame(Modelo = c("Lineal", "Múltiple cuadrático", "Categórico"),
+                             MAE = c(mean(abs(
+                               datos_prueba$health_score - pred_lineal
+                             )), mean(abs(datos_prueba$health_score - pred_multiple_cuadratico)),
+                             mean(abs(datos_prueba$health_score - pred_categorico))
+                             ))
+print(mae_comparison)
+mejor_modelo <- mae_comparison$Modelo[which.min(mae_comparison$MAE)]
+cat("\nMejor modelo según MAE:", mejor_modelo, "\n")
+
+# AIC y BIC
+AIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento, modelo_categorico_entrenamiento)
+BIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento, modelo_categorico_entrenamiento)
+
+```
+
 ### 9.7. Representa gráficamente las predicciones vs. valores reales en el conjunto de prueba para el mejor modelo.
+
+```{r}
+datos_grafico <- data.frame(
+  valor_real = datos_prueba$health_score,
+  prediccion = as.numeric(pred_multiple_cuadratico)
+)
+
+ggplot(datos_grafico, aes(x = valor_real, y = prediccion)) +
+  geom_point(alpha = 0.7, color = "steelblue") +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    color = "red",
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Predicciones frente a valores reales",
+    x = "Valor real de health_score",
+    y = "Valor predicho"
+  ) +
+  theme_minimal()
+```
 
 ### 9.8. Discute en qué situaciones es preferible usar métricas de predicción (RMSE, MAE) y en cuáles criterios de información (AIC, BIC) en el análisis de salud.
 
