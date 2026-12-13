@@ -1563,14 +1563,17 @@ print(resultados_or)
 # Interpretación práctica
 cat("\n=== INTERPRETACIÓN DE ODDS RATIOS ===\n")
 
-# # Variables categóricas
-# vars_categoricas <- setdiff(names(odds_ratios), c("(Intercept)", names(vars_continuas)))
-# 
-# for (v in vars_categoricas) {
-#   cat(v, ": OR =", round(odds_ratios[v], 3), "\n")
-#   cat("  → Respecto a su categoría de referencia, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[v], 3), "\n")
-#   cat("  → Esto representa un cambio de", round((odds_ratios[v] - 1) * 100, 1), "% en las odds\n\n")
-# }
+clases_vars <- attr(terms(modelo_logist_ampliado), "dataClasses")
+terms_cat <- names(clases_vars)[clases_vars %in% c("factor", "character")]
+
+asignacion <- modelo_logist_ampliado$assign
+etiquetas_terms <- attr(terms(modelo_logist_ampliado), "term.labels")
+vars_categoricas <- names(odds_ratios)[asignacion %in% which(etiquetas_terms %in% terms_cat)]
+for (v in vars_categoricas) {
+  cat(v, ": OR =", round(odds_ratios[v], 3), "\n")
+  cat("  → Respecto a su categoría de referencia, las odds de tener la enfermedad controlada se multiplican por", round(odds_ratios[v], 3), "\n")
+  cat("  → Esto representa un cambio de", round((odds_ratios[v] - 1) * 100, 1), "% en las odds\n\n")
+}
 ```
 
 Según los odds ratios y los p-valores obtenidos en el modelo logístico ampliado, no existen diferencias estadísticamente significativas ($p < 0.05$) entre los grupos definidos por `sex` y `region` en el control de la enfermedad (`disease_controlled`), manteniendo constantes el resto de variables explicativas.
@@ -1767,10 +1770,41 @@ summary(modelo_logist_smoker)
 
 ### 8.6. Representa un gráfico de cajas de health_score por region. ¿Coinciden las diferencias visuales con las estimadas por el modelo lineal?
 
+```{r}
+boxplot(health_score ~ region, 
+        data = datos_imp,
+        main = "Distribución de health_score por región",
+        xlab = "Región",
+        ylab = "Health Score",
+        col = c("lightblue", "lightgreen", "lightcoral", "lightyellow"))
+
+medias <- tapply(datos_imp$health_score, datos_imp$region, mean, na.rm = TRUE)
+points(medias, pch = 19, col = "red")
+
+# Modelo lineal
+modelo_region <- lm(health_score ~ factor(region), data = datos_imp)
+summary(modelo_region)
+```
+
+Las diferencias visuales del gráfico de cajas coinciden con el modelo lineal.
+Las cuatro regiones muestran un fuerte solapamiento con medias (puntos rojos) y medianas muy próximas en torno a los 51–55 puntos.
+Respecto a `Centro` ($\hat{\beta}_0 = 52.63$), ninguna región presenta diferencias estadísticamente significativas al nivel $\alpha = 0.05$ (`Islas`: $+2.08$, $p = 0.395$, `Norte`: $+2.62$, $p = 0.071$ y `Sur`: $-1.78$, $p = 0.248$), y los valores atípicos bajos explican que las medias queden ligeramente por debajo de las medianas.
+En conclusión, aunque el contraste global está cerca de ser significativo ($p = 0.04995$), la región apenas explica un $0.49\%$ de la variabilidad del `health_score` ($R^2\text{ ajustado} = 0.0049$), por lo que no existen diferencias importantes entre regiones.
+
 ### 8.7. Ajusta un modelo múltiple que combine variables categóricas (sex, region) y cuantitativas (bmi, sleep_hours). Interpreta los resultados.
 
 ```{r}
+modelo_multiple <- lm(health_score ~ factor(sex) + factor(region) + bmi + sleep_hours, 
+                      data = datos_imp)
+
+summary(modelo_multiple)
 ```
+
+El modelo múltiple es globalmente significativo ($F_{7, 968} = 96.33$, $p < 2.2 \times 10^{-16}$) y explica el $40.63\%$ de la variabilidad del `health_score` ($R^2\text{ ajustado} = 0.4063$).
+Manteniendo constantes el resto de variables, únicamente los predictores cuantitativos resultan significativos: cada unidad adicional de `bmi` reduce el `health_score` en $2.44$ puntos ($p < 2 \times 10^{-16}$), mientras que cada hora adicional de sueño (`sleep_hours`) lo aumenta en $2.51$ puntos ($p = 1.82 \times 10^{-9}$).
+
+Por el contrario, ni `sex` ni `region` muestran diferencias significativas respecto a sus categorías base ($p > 0.17$ en todos los niveles).
+Es decir, la puntuación de salud depende principalmente del IMC y las horas de sueño, sin efecto significativo del sexo ni de la región una vez controlados estos factores.
 
 ## Bloque 9: Evaluación y comparación de modelos
 
@@ -1886,7 +1920,11 @@ ggplot(datos_grafico, aes(x = valor_real, y = prediccion)) +
 
 ### 9.8. Discute en qué situaciones es preferible usar métricas de predicción (RMSE, MAE) y en cuáles criterios de información (AIC, BIC) en el análisis de salud.
 
-## Bloque 10: Proyecto integrador
+Las métricas de predicción como el RMSE y el MAE son preferibles cuando el objetivo es predecir resultados en pacientes nuevos y se cuenta con suficientes datos para dividir la muestra en entrenamiento y prueba, ya que miden el error real en las unidades originales de la variable de salud.
+
+En cambio, los criterios de información como el AIC y el BIC son más adecuados cuando se busca explicar qué variables influyen realmente en la salud sin añadir complejidad innecesaria, o cuando la muestra es pequeña y no conviene reservar datos para prueba.
+
+## Bloque 10: Proyecto integrador (enunciados)
 
 ### 10.1. Elige una variable respuesta entre las disponibles:
 
@@ -1925,3 +1963,144 @@ ggplot(datos_grafico, aes(x = valor_real, y = prediccion)) +
 - Qué aprendiste del proceso de modelización.
 - Limitaciones del análisis.
 - Posibles extensiones o mejoras para futuros estudios.
+
+## Bloque 10: Proyecto integrador (respuesta)
+
+Vamos a ver qué determina el número de visitas al hospital de un paciente y para ello, escogemos como variable respuesta `hospital_visits`. Dentro del dataset que tenemos, se describe como el número de visitas hospitalarias en el último añoy se trata de una variable de conteo que sigue una distribución binomial negativa.
+
+
+Los factores que más influyentes podrían ser para el número de visitas al hospital son la edad del paciente (`age`, entre 18 y 80), ya que cuanto más avance, es más probable padecer alguna patología que requiera atención médica. Otra variable, seguramente bastante relacionada con la edad, sea el número de comorbilidades detectadas en el paciente (`comorbities`). Como hemos dicho, están muy relacionadas ambas por lo que deberíamos estudiar la correlación entre ambas y estudiar la multicolinealidad del modelo. También el ingreso anual y la dieta (`income` y `diet_score`, esta con un valor entre 1 y 10) pueden influir en la calidad de vida y en las visitas a los centros hospitalarios y también pueden estar relacionadas entre ellas y con `comorbities`. 
+
+Vamos a ver un pequeño análisis sobre las variables seleccionadas y estudiar si existe sobredispersión en `hospital_visits` o multicolinealidades entre las variables respuesta.
+
+```{r}
+vars_interes <- c("hospital_visits", "age", "comorbidities", "income", "diet_score",
+                  "sex", "region", "clinic", "smoker")
+
+# Resumen y valores faltantes
+summary(health_df[, vars_interes])
+colSums(is.na(health_df[, vars_interes]))
+
+# Sobredispersión
+media_visitas <- mean(health_df$hospital_visits, na.rm = TRUE)
+var_visitas   <- var(health_df$hospital_visits, na.rm = TRUE)
+cat("Media:", round(media_visitas, 2), "| Varianza:", round(var_visitas, 2), "\n")
+
+# Correlaciones
+cor(health_df[, c("hospital_visits", "age", "comorbidities", "income", "diet_score")],
+    use = "complete.obs")
+
+# Graficos exploratorios
+par(mfrow = c(1, 2))
+
+# Visitas entre 0 y 10 para que se aprecie donde se acumula toda la frecuencia
+visitas_zoom <- factor(health_df$hospital_visits[health_df$hospital_visits <= 10], levels = 0:10)
+barplot(table(visitas_zoom),
+        main = "Visitas hospitalarias (0 a 10)",
+        sub = "Se omite 1 caso extremo en 57 visitas",
+        xlab = "Visitas",
+        ylab = "Frecuencia",
+        col = "steelblue")
+
+# Visitas segun comorbities
+boxplot(hospital_visits ~ comorbidities, data = health_df,
+        main = "Visitas por comorbilidades",
+        xlab = "Comorbilidades",
+        ylab = "Visitas",
+        col = "lightblue")
+
+par(mfrow = c(1, 1))
+```
+
+El análisis de los 976 registros de `health_df` confirma que no existen valores faltantes (`0` `NA`s) y que `hospital_visits` presenta un fuerte exceso de ceros (mediana y tercer cuartil iguales a $0$, frente a un máximo de $57$) junto con una marcada sobredispersión (varianza de $3.51$ frente a una media de $0.20$), lo que justifica usar una distribución binomial negativa.
+
+Entre los predictores, solo `comorbidities` muestra una correlación moderada con las visitas hospitalarias ($r = 0.351$), impulsada en gran parte por los casos extremos (como el paciente con $29$ comorbilidades y $57$ visitas), mientras que `age` ($r = 0.021$), `income` ($r = 0.030$) y `diet_score` ($r = -0.053$) apenas guardan relación lineal con la respuesta. Además, las correlaciones entre predictores son inferiores a $0.05$ en todos los pares, por lo que se descarta la multicolinealidad.
+
+Como nos indican que sigue una distribución binomial negativa, vamos a construirnos un modelo lineal generalizado que pertenezca a esta familia.
+
+```{r}
+# Asegurar que la variable respuesta no tenga NAs antes de particionar
+df_base <- health_df[!is.na(health_df$hospital_visits), vars_interes]
+
+set.seed(123)
+idx <- createDataPartition(df_base$hospital_visits, p = 0.7, list = FALSE)
+train_df <- df_base[idx, ]
+test_df  <- df_base[-idx, ]
+
+# Modelo inicial sencillo (R descarta internamente filas con NA en los predictores)
+modelo_nb_inicial <- glm.nb(hospital_visits ~ age + comorbidities + income + diet_score,
+                            data = train_df)
+
+summary(modelo_nb_inicial)
+```
+El modelo binomial negativo inicial ajustado sobre los 684 registros de entrenamiento reduce la devianza desde $477.80$ hasta $293.92$ (con un $\text{AIC} = 571.81$), y confirma una marcada sobredispersión mediante un parámetro de dispersión pequeño ($\hat{\theta} = 0.642$, $\text{EE} = 0.246$).
+
+Al analizar los coeficientes (en escala logarítmica), únicamente el número de comorbilidades (`comorbidities`) resulta estadísticamente significativo al nivel $\alpha = 0.05$ ($\hat{\beta} = 0.1792$, $p = 6.52 \times 10^{-13}$): manteniendo constantes el resto de predictores, cada comorbilidad adicional multiplica la tasa esperada de visitas hospitalarias por $e^{0.1792} \approx 1.196$ (un incremento del **$19.6\%$**). La edad (`age`) muestra un efecto positivo marginalmente significativo solo al $10\%$ ($\hat{\beta} = 0.0111$, $p = 0.0927$, equivalente a un $+1.1\%$ por año), mientras que los ingresos (`income`, $p = 0.158$) y la calidad de la dieta (`diet_score`, $p = 0.973$) no ejercen un efecto lineal significativo.
+
+Por último, el aviso *`alternation limit reached`* indica que el algoritmo de estimación iterativa alcanzó el límite por defecto de alternancias al estimar conjuntamente los coeficientes y $\theta$, algo habitual cuando existen muchos ceros y valores atípicos extremos.
+
+Vamos a ver un diagnóstico inicial del modelo.
+
+```{r}
+# Multicolinealidad
+vif(modelo_nb_inicial)
+
+# Ratio de dispersion residual 
+dispersion_ratio <- modelo_nb_inicial$deviance / modelo_nb_inicial$df.residual
+cat("Ratio devianza/gl:", round(dispersion_ratio, 3), "\n")
+
+# Graficos de residuos
+par(mfrow = c(2, 2))
+plot(modelo_nb_inicial)
+par(mfrow = c(1, 1))
+```
+El diagnóstico descarta la multicolinealidad entre los predictores, ya que todos los factores de inflación de la varianza son prácticamente iguales a uno. Sin embargo, el ratio entre devianza residual y grados de libertad de 0.433 junto con el desajuste en la cola superior del gráfico cuantil cuantil revelan que el exceso de ceros provoca una subestimación de los conteos positivos altos, como en las observaciones 128, 625 y 637. 
+
+Además, la observación 81 presenta un apalancamiento elevado cercano a 0.28 sobre la curva de distancia de Cook de 0.5, condicionando fuertemente el ajuste, lo que sumado a la falta de convergencia confirma que el modelo simple omite variables categóricas, términos no lineales e interacciones relevantes.
+
+Vamos a realizar una imputación explícita sin fuga de datos (calculando medianas y modas exclusivamente en `train_df` y aplicándolas tanto a `train_df` como a `test_df`) para no perder observaciones al incorporar las nuevas variables categóricas, y ajustamos el modelo mejorado.
+
+Además, para superar las limitaciones detectadas en el diagnóstico inicial, creamos un nuevo modelo que amplía al inicial incorporando un término cuadrático para la edad con el fin de capturar el posible crecimiento no lineal y cuadrático del riesgo hospitalario en etapas avanzadas, una interacción entre la edad y las comorbilidades para evaluar si el impacto de las patologías crónicas varía según la edad, y las variables categóricas de sexo, región, clínica y tabaquismo para controlar diferencias demográficas, asistenciales y de hábitos de vida. Asimismo, antes de ajustar la nueva especificación se realiza una partición previa en entrenamiento y prueba junto con una verificación e imputación explícita de valores faltantes calculada exclusivamente sobre el conjunto de entrenamiento para evitar la fuga de información y garantizar una comparación justa entre modelos.
+
+```{r}
+# Copias para imputacion explicita
+train_imp <- train_df
+test_imp  <- test_df
+
+vars_num <- c("age", "comorbidities", "income", "diet_score")
+vars_cat <- c("sex", "region", "clinic", "smoker")
+
+# Imputar numericas con la mediana de train_df
+for (v in vars_num) {
+  mediana_tr <- median(train_imp[[v]], na.rm = TRUE)
+  train_imp[[v]][is.na(train_imp[[v]])] <- mediana_tr
+  test_imp[[v]][is.na(test_imp[[v]])]   <- mediana_tr
+}
+
+# Imputar categoricas con la moda de train_df
+for (v in vars_cat) {
+  moda_tr <- names(sort(table(train_imp[[v]]), decreasing = TRUE))[1]
+  train_imp[[v]][is.na(train_imp[[v]])] <- moda_tr
+  test_imp[[v]][is.na(test_imp[[v]])]   <- moda_tr
+}
+
+# Reajustar modelo inicial sobre train_imp para que AIC/BIC sean comparables
+modelo_nb_inicial_comp <- glm.nb(hospital_visits ~ age + comorbidities + income + diet_score,
+                                 data = train_imp)
+
+# Modelo mejorado con término cuadratico en age, interaccion age:comorbidities y categoricas
+modelo_nb_final <- glm.nb(
+  hospital_visits ~ poly(age, 2) + comorbidities + age:comorbidities +
+    income + diet_score + factor(sex) + factor(region) + factor(clinic) + factor(smoker),
+  data = train_imp
+)
+
+summary(modelo_nb_final)
+
+# IRR e IC
+exp(cbind(IRR = coef(modelo_nb_final), confint(modelo_nb_final)))
+```
+Al incorporar los términos cuadráticos de la edad, la interacción entre edad y comorbilidades y las variables categóricas de sexo, región, clínica y tabaquismo tras verificar la ausencia de valores faltantes, el modelo ampliado aumenta el AIC desde 571.81 hasta 581.62. Este empeoramiento indica que los nuevos parámetros añaden complejidad sin aportar capacidad explicativa suficiente, mientras que la persistencia de los avisos de falta de convergencia refleja la inestabilidad de estimar tantos coeficientes sobre una muestra con un fuerte exceso de ceros.
+
+Además, ninguno de los predictores añadidos alcanza significación estadística a $\alpha = 0.05$, ya que todos los intervalos de confianza al noventa y cinco por ciento de las razones de tasas de incidencia incluyen la unidad. En particular, ni los términos cuadráticos de la edad ni la interacción con las comorbilidades resultan relevantes, y la inclusión de esta última provoca que el efecto principal de las comorbilidades pierda su significación previa al repartirse la variabilidad entre ambos términos, confirmando que el modelo inicial más sencillo es preferible.
+
