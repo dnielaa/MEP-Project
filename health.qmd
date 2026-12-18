@@ -47,7 +47,7 @@ library(caret)
 
 El objetivo de este trabajo es llevar a cabo un análisis estadístico a partir de una base de datos de pacientes hospitalarios.
 
-En primer lugar, se lee el conjunto de datos y la se realiza una visualización de los primeros cinco registros con el fin de confirmar que la lectura de la información se ha ejecutado correctamente.
+En primer lugar, se lee el conjunto de datos y se realiza una visualización de los primeros cinco registros con el fin de confirmar que la lectura de la información se ha ejecutado correctamente.
 
 ```{r}
 #| echo: false
@@ -60,7 +60,7 @@ head(health_df)
 
 ### 1.1. Media, mediana y desviación típica
 
-Para comenzar con el estudio primero calcularemos la media, mediana y desviación típica de la variable `health_score` (indice de salud) de los pacientes.
+Para comenzar con el estudio primero calcularemos la media, mediana y desviación típica de la variable `health_score` (índice de salud) de los pacientes.
 
 ```{r}
 #| echo: false
@@ -83,18 +83,18 @@ proptable
 
 - **Media**: La media mide el promedio de la variable.
   Se calula como la suma de los valores dividido entre la dimensión de la muestra.
-  En este caso se ha obtenido que los pacientes siguen un indice de salud global promedio a 53.1045.
+  En este caso se ha obtenido que los pacientes siguen un índice de salud global promedio a 53.1045.
 
-- **Mediana**: La mediana es el valor que ocupa la posición central cuando los ordenamos los datos de menor a mayor.
-  En este caso la tendencia central es 55.905.
+- **Mediana**: La mediana es el valor que ocupa la posición central cuando ordenamos los datos de menor a mayor.
+  En este caso la tendencia central es 55.9050.
 
-Al ser ambos valores relativamente parecidos se puede sugerir que la distribución de la variable va a ser relativamente simétrica.
+Al ser ambos valores parecidos, se puede sugerir que la distribución de la variable va a ser relativamente simétrica.
 
-- **Desviación típica**: La desviación típica mide cuánto se dispersan los valores respecto a la media. Los datos presentan una dispersion de 18.6223 con respecto a la media aritmética.
+- **Desviación típica**: La desviación típica mide cuánto se dispersan los valores respecto a la media. Los datos presentan una dispersión de 18.622 con respecto a la media aritmética.
 
 ### 1.2. Puntaje de índice de salud.
 
-A continuación se desea ver entre que puntajes se mueven los pacientes, para ello hemos realizado un histograma de la varieble índices de salud en 20 intervalos.
+A continuación, se desea ver entre qué puntajes se mueven los pacientes, para ello hemos realizado un histograma de la variable índice de salud en 20 intervalos.
 
 ```{r}
 #| echo: false
@@ -119,7 +119,7 @@ En general, los valores se concentran en los niveles medios-altos del índice de
 
 En este apartado queremos calcular la frecuencia relativa de los pacientes por sexo.
 
-La frecuencia relativa expresa la proporción de observaciones que pertenecen a una categoria (frecuencia absoluta) respecto al total de la muestra.
+La frecuencia relativa expresa la proporción de observaciones que pertenecen a una categoría (frecuencia absoluta) respecto al total de la muestra.
 
 ```{r}
 #| output: true
@@ -135,9 +135,9 @@ proptable=cbind(
 proptable
 ```
 
-El $52,4\%$ de los pacientes son **mujeres**, mientras que el $46,2\%$ son **hombre** y el $0,14\%$ no han expecificado su sexo.
+El $52,4\%$ de los pacientes son **mujeres**, mientras que el $46,2\%$ son **hombres** y el $0,14\%$ no han expecificado su sexo.
 
-### 1.4. Diagrama de cajas de indice de salud por región
+### 1.4. Diagrama de cajas de índice de salud por región
 
 A continuación, se compara el índice de salud según la zona en la que viven los pacientes: norte, sur, centro o islas; mediante un diagrama de cajas.
 Esta representación gráfica permite observar las diferencias en la distribución de la variable entre la zona de residencia de los pacientes, así como identificar posibles discrepancias en sus niveles de salud.
@@ -158,9 +158,9 @@ La dispersión intercuartílica también parece comparable entre regiones, por l
 
 Sin embargo, podemos identificar varios valores atípicos inferiores, especialmente en las regiones centro, islas y el norte, correspondientes a pacientes con índices de salud muy bajos.
 
-### 1.5. Diagrama de dispersion entre índice de salud e índice de masa corporal
+### 1.5. Diagrama de dispersión entre índice de salud e índice de masa corporal
 
-A continuación queremos saber si hay una relación existente entre el índice de salud de los pacuentes y el índice de masa corporal.
+A continuación queremos estudiar si hay una relación existente entre el índice de salud de los pacientes y el índice de masa corporal.
 
 ```{r}
 #| echo: false
@@ -177,7 +177,7 @@ Como se puede observar, a medida que el índice de masa corporal (`bmi`) va aume
 
 ### 1.6. Matriz de correlaciones entre variables numéricas.
 
-Deseamos calcular la correlación entre las variables numéricas de nuestro modelo, para ello hemos calculado la matriz de correlaciones de Pearson y la hemos representado graficamente mediante un mapa de calor.
+Deseamos calcular la correlación entre las variables numéricas de nuestro modelo, para ello hemos calculado la matriz de correlaciones de Pearson y la hemos representado gráficamente mediante un mapa de calor.
 
 ```{r}
 #| echo: false
@@ -194,13 +194,13 @@ ggcorrplot(cor_matrix,
            p.mat      = NULL)                               
 ```
 
-La correlación se mueven entre valores de \[-1,1\], donde los valores negativos próximos al -1 marcan una relación inversa y los valores positivos cercanos al 1 una directa.
+Las correlaciones se mueven entre valores de \[-1,1\], donde los valores negativos próximos al -1 marcan una relación inversa y los valores positivos cercanos al 1 una directa.
 
-En la gráfica se puede ver como en general la correlación entre las variables es debil y cercana al cero, por lo que no parece existir una relación lineal fuerte entre las variables numéricas consideradas.
+En la gráfica se puede ver cómo, en general, la correlación entre las variables es débil y cercana al cero, por lo que no parece existir una relación lineal fuerte entre las variables numéricas consideradas.
 
 ### 1.7. Gráfico de dispersión entre horas de actividad e indice de salud {#sec-actividad}
 
-A continuación estudiaremos la relción exitente entre la variable `activity_hours` (horas de actividad) y `health_score`.
+A continuación estudiaremos la relación existente entre la variable `activity_hours` (horas de actividad) y `health_score`.
 
 ```{r}
 #| echo: false
@@ -235,7 +235,7 @@ ggplot(datos_diagnostico, aes(x = valores_ajustados, y = residuos)) +
 
 Como podemos ver en la gráfica, existe una relación positiva entre ambas variables, donde a medida que aumentan las horas actividad de un paciente, también aumentará su índice de salud.
 
-\-**Linealidad**: Para detectar posibles inclupimientos en el supuesto linealidad del modelo, se ha representado el gráfico de valores ajustados frente a los residuos.
+\-**Linealidad**: Para detectar posibles inclumplimientos en el supuesto linealidad del modelo, se ha representado el gráfico de valores ajustados frente a los residuos.
 Como puede observarse, aparece un ligero patrón curvo en la nube de puntos, lo que podría evidenciar una falta de linealidad en el modelo.
 Sin embargo, esta curva no es demasiado pronuncida, por lo que no puede afirmarse que exista dicha violación.
 
@@ -259,7 +259,7 @@ Ambos grupos presentan una mediana similar cerca del 55, así como unos valores 
 
 ### 1.9. Identifica posibles valores atípicos en cholesterol y discute si son plausibles en un contexto clínico.
 
-Los valores atípicos, o también llamados outliers, son observación en un conjunto que se desvían drasticamente del patrón general de los datos.
+Los valores atípicos, o también llamados outliers, son observaciones en un conjunto que se desvían drásticamente del patrón general de los datos.
 Para poder visulizar bien estos puntos se usan gráficos boxplot.
 
 ```{r}
@@ -295,15 +295,15 @@ proptable=cbind(
 print(proptable)
 ```
 
-Como podemos observar en la tabla, el 64,85% de los pacientes presentan un control en sus enfermedades, mientras que el 35,14% de ellos no.
+Como podemos observar en la tabla, el $64,85\%$ de los pacientes presentan un control en sus enfermedades, mientras que el $35,14\%$ de ellos no.
 
 ## Bloque 2: Manejo de valores faltantes
 
-En este bloque se estudiará uno de los supuestos más comunes en mineria de datos y estaditica, el manejo de valores faltantes.
+En este bloque se estudiará uno de los supuestos más comunes en minería de datos y estadística, el manejo de valores faltantes.
 
 ### 2.1. Identifica las variables que contienen valores faltantes y cuántos casos faltan en cada una.
 
-Para comenzar, veremos si nuestra base de datos presenta valores faltantes y, en su caso, en que variables se encuentran.
+Para comenzar, veremos si nuestra base de datos presenta valores faltantes y, en su caso, en qué variables se encuentran.
 
 ```{r}
 #| echo: false
@@ -319,7 +319,7 @@ print(proptable)
 
 En este caso las variables que tienen valores faltantes son en `bmi`, `activity_hours`, `sleep_hours`, `stress` y `cholesterol`, que tienen nueve valores nulos cada uno.
 
-Al encontrar un mismo patrón en el número de valores factantes, se ha creado una tabla que índica en que filas se encuentran estos valores.
+Al encontrar un mismo patrón en el número de valores factantes, se ha creado una tabla que índica en qué filas se encuentran estos valores.
 
 ```{r}
 #| echo: false
@@ -362,13 +362,14 @@ tabla_na
 El $0,2096\%$ de los valores de nuestra base de datos son nulos.
 Por otro lado, la tabla nos muestra que el $0,92\%$ de los valores de cada una de las variables analizadas son nulos.
 
-Ambos porcentajes son muy bajo si se tiene el cuenta que la base de datos cuenta con casi mil registros, por lo tanto la presencia de valores nulos puede no resultar, al principio, un problema.
+Ambos porcentajes son muy bajos si se tiene el cuenta que la base de datos cuenta con casi mil registros, por lo tanto la presencia de valores nulos puede no resultar, al principio, un problema.
 
 ### 2.4. Aplica una imputación por la media en bmi y calcula de nuevo la media de esta variable.
 
-Una vez detectados los valores faltantes, en el caso que estos sean numerosos, se pueden aplicar varias técnicas que permitan tratarlos antes de continuar con el resto del análisis.
+Una vez detectados los valores faltantes, en el caso de que éstos sean numerosos, se pueden aplicar varias técnicas que permitan tratarlos antes de continuar con el resto del análisis.
 
-En este caso, se imputarán las variables, un procedimiento que consiste en sustituir los valores ausentes de una o más variables mediante información plausible como la media, mediana u otros métodos.De esta forma, se conserva el tamaño de la muestra y se evita la pérdida de información.
+En este caso, se imputarán las variables, un procedimiento que consiste en sustituir los valores ausentes de una o más variables mediante información plausible como la media, mediana u otros métodos.
+De esta forma, se conserva el tamaño de la muestra y se evita la pérdida de información.
 
 Este procedimiento introduce un error de imputación, debido a la incertidumbre que introducen los valores no observados.
 
@@ -404,7 +405,7 @@ proptable
 
 Como se puede observar la media de la variable antes y después de imputarla es igual (26.54881), este resultado se debe a la baja proporción de valores ausentes en la variable, por lo que al sustituir los datos nulos por la media apenas se modifican las caracteristicas de nuestra muestra.
 
-De momento se realizará el resto del proyecto mediante el dataset original, sin embargo a partir de la mitad del cuarto bloque se usará la base de datos con todas las variables que presentan valores ausentes identados mediante la media para facilitar los calculos.
+De momento se realizará el resto del proyecto mediante el dataset original, sin embargo a partir de la mitad del cuarto bloque se usará la base de datos con todas las variables que presentan valores ausentes identados mediante la media para facilitar los cálculos.
 
 ### 2.5. Representa histogramas de sleep_hours antes y después de la imputación por media.
 
@@ -522,7 +523,7 @@ Finalmente se ha llegado a la conclusión de que, en el contexto clínico en el 
 
 ### 2.9. Ajuste del modelo lineal de las variables health_score y bmi usando solo casos completos. ¿Cuántas observaciones se pierden?
 
-En el bloque anterior se creó la grafica de dispersión de las variables `health_score` y `bmi` sin tener en cuenta la presencia de valores nulos en la base de datos.
+En el bloque anterior se creó la gráfica de dispersión de las variables `health_score` y `bmi` sin tener en cuenta la presencia de valores nulos en la base de datos.
 
 En este apartado se realizará el modelo de regresión lineal con los casos completos del dataset, es decir, sin tener en cuenta los registros que contengan valores nulos en estas variables.
 
@@ -552,7 +553,7 @@ Por lo tanto, al hacer el modelo de regresión completo no se han usado nueve ob
 Los resultado del modelo muestran como existe una relación negativa entre ambas variables.
 En concreto, a medida que el índice de masa corporal aumenta en una unidad, el índice de salud disminuye en $-2,443$ unidades.
 
-Además, este modelo resulta ser estadisticamente significativo, debido a que tenemos un p-valor pequeño un estadístico F grande.
+Además, este modelo resulta ser estadísticamente significativo, debido a que tenemos un p-valor pequeño un estadístico F grande.
 Sin embargo, el coeficiente de determinación $R^2$ nos indica que el modelo explica el $38,99\%$ de la variabilidad total, por lo que hay más variables de nuestro modelo que influyen en la variable `health_score`.
 
 ### 2.10. Repite el modelo anterior pero con el dataset imputado.
@@ -576,10 +577,10 @@ ggplot(health_df_imputado, aes(x = bmi, y = health_score)) +
 
 Al comparar ambos modelos, se observa que los coeficientes apenas varían.
 
-El coeficiente asociado a la variable `bmi` se mantiene identico, mientras que el intercepto pasa de $118,013$ en nuestro modelo anterior a $117,975$.
+El coeficiente asociado a la variable `bmi` se mantiene idéntico, mientras que el intercepto pasa de $118,013$ en nuestro modelo anterior a $117,975$.
 Del mismo modo, el coeficiente de determinación $R^2$ disminuye ligeramente de $38,99\%$ a $38,49\%$.
 
-Estas diferencias son mínimas debido a que como se vio en el apartados anteriores el dataset se mantiene parcticamente identico al imputarlo, debido a la poca proporción de valores faltantes.
+Estas diferencias son mínimas debido a que como se vio en el apartados anteriores el dataset se mantiene prácticamente idéntico al imputarlo, debido a la poca proporción de valores faltantes.
 
 ## Bloque 3: Regresion lineal simple y multiple
 
