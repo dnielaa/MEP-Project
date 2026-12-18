@@ -19,6 +19,8 @@ editor:
 ---
 
 ```{r}
+#| echo: false
+#| output: true
 #| include : false
 
 # librerias
@@ -48,6 +50,8 @@ El objetivo de este trabajo es llevar a cabo un análisis estadístico a partir 
 En primer lugar, se lee el conjunto de datos y la se realiza una visualización de los primeros cinco registros con el fin de confirmar que la lectura de la información se ha ejecutado correctamente.
 
 ```{r}
+#| echo: false
+#| output: true
 health_df <- read.csv("data/health_C.csv")
 head(health_df)
 ```
@@ -59,6 +63,8 @@ head(health_df)
 Para comenzar con el estudio primero calcularemos la media, mediana y desviación típica de la variable `health_score` (indice de salud) de los pacientes.
 
 ```{r}
+#| echo: false
+#| output: true
 media=mean(health_df$health_score) 
 mediana=median(health_df$health_score) 
 des_tipica=sd(health_df$health_score) 
@@ -77,20 +83,22 @@ proptable
 
 - **Media**: La media mide el promedio de la variable.
   Se calula como la suma de los valores dividido entre la dimensión de la muestra.
-  En este caso se ha obtenido que los pacientes siguen un indice de salud global promedio a `r round(media, 4)`.
+  En este caso se ha obtenido que los pacientes siguen un indice de salud global promedio a 53.1045.
 
 - **Mediana**: La mediana es el valor que ocupa la posición central cuando los ordenamos los datos de menor a mayor.
-  En este caso la tendencia central es \`r round(mediana, 4
+  En este caso la tendencia central es 55.905.
 
 Al ser ambos valores relativamente parecidos se puede sugerir que la distribución de la variable va a ser relativamente simétrica.
 
-- **Desviación típica**: La desviación típica mide cuánto se dispersan los valores respecto a la media. Los datos presentan una dispersion de `r round(des_tipica, 4)` con respecto a la media aritmética.
+- **Desviación típica**: La desviación típica mide cuánto se dispersan los valores respecto a la media. Los datos presentan una dispersion de 18.6223 con respecto a la media aritmética.
 
 ### 1.2. Puntaje de índice de salud.
 
 A continuación se desea ver entre que puntajes se mueven los pacientes, para ello hemos realizado un histograma de la varieble índices de salud en 20 intervalos.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(x = health_score)) +
   geom_histogram(bins = 20, fill = "lightblue", color = "blue") +
   labs(title = "índices de salud del paciente",
@@ -114,6 +122,7 @@ En este apartado queremos calcular la frecuencia relativa de los pacientes por s
 La frecuencia relativa expresa la proporción de observaciones que pertenecen a una categoria (frecuencia absoluta) respecto al total de la muestra.
 
 ```{r}
+#| output: true
 #| echo: false
 
 frec_abs=table(health_df$sex)
@@ -134,6 +143,8 @@ A continuación, se compara el índice de salud según la zona en la que viven l
 Esta representación gráfica permite observar las diferencias en la distribución de la variable entre la zona de residencia de los pacientes, así como identificar posibles discrepancias en sus niveles de salud.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(x = factor(region), y = health_score)) +
   geom_boxplot(fill = "lightblue", color="blue") +
   labs(title = "Indice de salud por región",
@@ -152,6 +163,8 @@ Sin embargo, podemos identificar varios valores atípicos inferiores, especialme
 A continuación queremos saber si hay una relación existente entre el índice de salud de los pacuentes y el índice de masa corporal.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(x = bmi, y = health_score)) +
   geom_point(alpha = 0.7, color="lightblue") +
   geom_smooth(method = "lm", se = FALSE, color = "red") +
@@ -167,6 +180,8 @@ Como se puede observar, a medida que el índice de masa corporal (`bmi`) va aume
 Deseamos calcular la correlación entre las variables numéricas de nuestro modelo, para ello hemos calculado la matriz de correlaciones de Pearson y la hemos representado graficamente mediante un mapa de calor.
 
 ```{r}
+#| echo: false
+#| output: true
 var_num=health_df[,c("age","bmi","activity_hours","sleep_hours","stress","cholesterol","systolic_bp","diastolic_bp", "alcohol_units","diet_score","med_adherence","comorbidities","income")]
 
 cor_matrix <- cor(var_num)
@@ -188,6 +203,8 @@ En la gráfica se puede ver como en general la correlación entre las variables 
 A continuación estudiaremos la relción exitente entre la variable `activity_hours` (horas de actividad) y `health_score`.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_estudio=lm(health_score~activity_hours, health_df)
 
 ggplot(health_df, aes(x = activity_hours, y = health_score)) +
@@ -227,6 +244,8 @@ Sin embargo, esta curva no es demasiado pronuncida, por lo que no puede afirmars
 A continuación, se compara el índice de salud según la condición de fumador mediante un diagrama de cajas.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(x = factor(smoker), y = health_score)) +
   geom_boxplot(fill = "lightblue", color="blue") +
   labs(title = "Indice de salud por fumadores",
@@ -244,6 +263,8 @@ Los valores atípicos, o también llamados outliers, son observación en un conj
 Para poder visulizar bien estos puntos se usan gráficos boxplot.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(y = cholesterol)) +
   geom_boxplot(fill = "lightblue", color="blue") +
   labs(title = "Diagrama de cajas niveles de colesterol",
@@ -262,6 +283,8 @@ A continuación calcularemos la proporición de clientes con su enfermedad contr
 La proporción expresa la frecuencia con la que aparece una variable o característica de interés en relación con el total de elementos de una población o muestra.
 
 ```{r}
+#| echo: false
+#| output: true
 frec_abs=table(health_df$disease_controlled) 
 frec_rel=prop.table(frec_abs)
 porcentaje=frec_rel*100
@@ -283,6 +306,8 @@ En este bloque se estudiará uno de los supuestos más comunes en mineria de dat
 Para comenzar, veremos si nuestra base de datos presenta valores faltantes y, en su caso, en que variables se encuentran.
 
 ```{r}
+#| echo: false
+#| output: true
 nas_totales=colSums(is.na(health_df))
 nas_totales_clas=nas_totales[nas_totales > 0]
 
@@ -297,6 +322,8 @@ En este caso las variables que tienen valores faltantes son en `bmi`, `activity_
 Al encontrar un mismo patrón en el número de valores factantes, se ha creado una tabla que índica en que filas se encuentran estos valores.
 
 ```{r}
+#| echo: false
+#| output: true
 vars_con_na=health_df[, colSums(is.na(health_df)) > 0]
 
 data.frame(
@@ -313,6 +340,8 @@ Tras identificar las filas en las que aparecen valores faltantes para cada varia
 A continuación hemos calculado la proporción total de valores nulos en nuestra base de datos.
 
 ```{r}
+#| echo: false
+#| output: true
 ## proporción de valores nulos en el data set
 total_na=sum(is.na(health_df))
 total_celdas <- nrow(health_df) * ncol(health_df)
@@ -346,6 +375,8 @@ Este procedimiento introduce un error de imputación, debido a la incertidumbre 
 Una de las variables que contienen valores faltantes es `bmi` (índice de masa corporal), por lo que se imputará mediante la media.
 
 ```{r}
+#| echo: false
+#| output: true
 health_df_imputado=health_df
 media_calculada=mean(health_df$bmi, na.rm = TRUE)
 health_df_imputado$bmi[is.na(health_df_imputado$bmi)]=media_calculada
@@ -354,6 +385,8 @@ health_df_imputado$bmi[is.na(health_df_imputado$bmi)]=media_calculada
 A continuación se ha calculado la media de la base de datos antes y después de imputarla para ver el cambio realizado.
 
 ```{r}
+#| echo: false
+#| output: true
 media_sin_imputar=mean(health_df$bmi, na.rm = TRUE)
 media_imputada=mean(health_df_imputado$bmi)
 
@@ -378,6 +411,8 @@ De momento se realizará el resto del proyecto mediante el dataset original, sin
 A continuación se procederá a imputar mediante la media la variable `sleep_hours` y se visualizará su cambio mediante histogramas.
 
 ```{r}
+#| echo: false
+#| output: true
 #histograma antes de la imputacion
 grafica_antes=ggplot(health_df, aes(x = sleep_hours)) +
   geom_histogram(fill = "lightblue", color = "blue") +
@@ -408,6 +443,8 @@ Al igual que en el caso anterior, los histogrmas antes y después de la imputaci
 En este apartado se ha imputado la variable `stress` mediante su mediana y media y se verá su diferencia mediante histogramas.
 
 ```{r}
+#| echo: false
+#| output: true
 health_df_imputado2=health_df
 health_df_imputado3=health_df
 
@@ -449,6 +486,8 @@ De esta forma, los valores ausentes de las mujeres se reemplazan por la media de
 Este método suele ser más adecuado que una imputación global si existen diferencias entre grupos.
 
 ```{r}
+#| echo: false
+#| output: true
 health_df_imputado4=health_df
 
 # calulamos la media por cada sexo
@@ -488,6 +527,8 @@ En el bloque anterior se creó la grafica de dispersión de las variables `healt
 En este apartado se realizará el modelo de regresión lineal con los casos completos del dataset, es decir, sin tener en cuenta los registros que contengan valores nulos en estas variables.
 
 ```{r}
+#| echo: false
+#| output: true
 health_df_completo=health_df[complete.cases(health_df[, c("health_score", "bmi")]),]
 
 obs_perdidas=nrow(health_df)-nrow(health_df_completo)
@@ -519,6 +560,8 @@ Sin embargo, el coeficiente de determinación $R^2$ nos indica que el modelo exp
 A continuación se realizará otra vez el modelo de regresión sobre el dataset imputado.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo=lm(health_score~bmi, health_df_imputado)
 summary(modelo)
 
@@ -545,6 +588,8 @@ En este bloque estudiaremos las relaciones entre variables mediante modelos de r
 ### 3.1. Ajusta un modelo de regresión lineal simple entre índice de salud y bmi e interpreta los coeficientes.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_hs_bmi=lm(health_score~bmi, health_df)
 summary(modelo_hs_bmi)
 ```
@@ -567,6 +612,8 @@ En este aparatado representaremos graficamente el modelo anterior mediante un gr
 La recta ajustada se calcula ajustando los predictores del modelo poblacional mediante el método de los minimos cuadrado (MCO), obteniendo la siguiente ecuación: $$\hat{y} = \hat{\beta}\_0 + \hat{\beta}\_1 x$$ Que ajustada al contecto de nuestros datos es: $$ \text{health score} = 118.01323 - 2.44345\,\text{bmi} $$
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(x = bmi, y = health_score)) +
   geom_point(alpha = 0.7, color="lightblue") +
   geom_smooth(method = "lm", se = FALSE, color = "red") +
@@ -590,6 +637,8 @@ Como vimos en el apartado anterior el índice de salud también es influido por 
 En este apartado definiremos el modelo de regresión con las variables predictoreas `bmi` y `sleep_hours` (horas de sueño).
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_multiple=lm(health_score~bmi+sleep_hours, health_df)
 summary(modelo_multiple)
 ```
@@ -611,6 +660,7 @@ Por tanto, estos coeficientes cambian porque estamos distribuyendo la explicaci�
 ### 3.6. Añade stress al modelo múltiple anterior. ¿Mejora el ajuste según el R² ajustado?
 
 ```{r}
+#| output: true
 #| echo: false
 modelo_multiple_2 <- lm(health_score ~ bmi + sleep_hours + stress, data = health_df)
 
@@ -618,17 +668,19 @@ summary(modelo_multiple)$adj.r.squared
 summary(modelo_multiple_2)$adj.r.squared
 ```
 
-Observamos que nuestro valor $R^2$ anterior era `r summary(modelo_multiple)$adj.r.squared` y el nuevo es `r summary(modelo_multiple_2)$adj.r.squared`, por tanto, el modelo que incluye una tercera variable explicativa ajusta mejor los datos a un modelo de regresión lineal.
+Observamos que nuestro valor $R^2$ anterior era 0.4063 y el nuevo es 0.4325, por tanto, el modelo que incluye una tercera variable explicativa ajusta mejor los datos a un modelo de regresión lineal.
 
 ### 3.7. Interpreta el efecto de la variable categórica smoker cuando se incluye en un modelo múltiple junto con predictores cuantitativos.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_smoker <- lm(health_score ~ bmi + sleep_hours + stress + smoker, data = health_df)
 
 summary(modelo_smoker)
 ```
 
-Al incluir la condición de fumador en el modelo, conseguimos mejorar el $R^2$ ajustado respecto del modelo anterior con 3 variables, pasando a obtener el siguiente $R^2$ ajustado: `r summary(modelo_smoker)$adj.r.squared`.
+Al incluir la condición de fumador en el modelo, conseguimos mejorar el $R^2$ ajustado respecto del modelo anterior con 3 variables, pasando a obtener el siguiente $R^2$ ajustado: 0.4331.
 
 ### 3.8. Ajusta un modelo que incluya age como predictor adicional. ¿Cómo influye la edad en el índice de salud?
 
@@ -640,15 +692,17 @@ modelo_edad <- lm(health_score ~ bmi + sleep_hours + stress + smoker + age, data
 summary(modelo_edad)
 ```
 
-Hemos ajustado el modelo con mejor ajuste hasta el momento, que hasta ahora ha sido el que nos ha incluido las variables bmi, horas de sueño, estrés y la condición de ser o no fumador, y le hemos añadido la variable adicional de la edad, obteniendo un $R^2$ ajustado mejor de `r summary(modelo_edad)$adj.r.squared`.
+Hemos ajustado el modelo con mejor ajuste hasta el momento, que hasta ahora ha sido el que nos ha incluido las variables bmi, horas de sueño, estrés y la condición de ser o no fumador, y le hemos añadido la variable adicional de la edad, obteniendo un $R^2$ ajustado mejor de 0.4325.
 
 Para ver como afecta la edad en este modelo, vamos a interpretar su coeficiente junto con el del resto de variables.
 
 ```{r}
+#| echo: false
+#| output: true
 coef(modelo_edad)
 ```
 
-Observamos que, dado que el resto de coeficientes tienen valores absolutos mucho mayores y sus variables alcanzan valores también relativamente altos, estos tienen mucho más peso que la edad la cual, podemos suponer que la variable tiene un dominio entre 0 y 100 y su coeficiente es `r coef(modelo_edad)["age"]`.
+Observamos que, dado que el resto de coeficientes tienen valores absolutos mucho mayores y sus variables alcanzan valores también relativamente altos, estos tienen mucho más peso que la edad la cual, podemos suponer que la variable tiene un dominio entre 0 y 100 y su coeficiente es 0.004972.
 
 ### 3.9. Realiza un diagrama de residuos del modelo múltiple. ¿Se aprecian patrones que indiquen falta de linealidad?
 
@@ -714,6 +768,8 @@ En los modelos de regresión la linealidad se refiere a que la relación del val
 En primer lugar se ha realizado el modelo lineal que relaciona la variable `health_score` junto con `bmi`y `I(bmi2)` y compararemos ambos modelos para ver cual ajusta mejor.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_cuadratico_bmi<- lm(health_score ~ bmi + I(bmi^2), data = health_df)
 summary(modelo_cuadratico_bmi)
 anova(modelo_hs_bmi, modelo_cuadratico_bmi)
@@ -732,6 +788,8 @@ En consecuencia, se prefiere el modelo cuadrático al modelo lineal simple
 En este apartado se ha representado mediante una grafica de regresión la relación entre el índice de salud y la edad para ver si pordría haber una relación cuadratica entre ellas.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(health_df, aes(x = age, y = health_score)) + geom_point(alpha = 0.7, color="lightblue") + geom_smooth(method = "lm",formula = y~x+I(x^2), se = TRUE, color = "red") + labs(title = "Relación entre índice de salud y edad", x = "edad", y = "indice de salud") + theme_minimal()
 ```
 
@@ -742,6 +800,8 @@ Sin embargo, la curva es casi horizontal y los puntos presentan una gran dispers
 ### 4.3. Introduce una variable dicotómica para sleep_hours (\<6h vs ≥6h) y ajústala como predictor de health_score. ¿Qué impacto tiene el descanso insuficiente?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_dicotomico <- lm(health_score ~ bmi + I(bmi^2) + factor(ifelse(
   sleep_hours < 6, "Menor que 6", "Mayor o igual que 6"
 )),
@@ -787,6 +847,8 @@ El R^2^ pasa de 0.5757 a 0.5915.
 ### 4.4. Representa health_score frente a stress usando un suavizado LOESS. ¿Qué tipo de relación aparece?
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(data =health_df, aes(x = stress, y = health_score)) +
   geom_point(alpha = 0.5, color = "lightblue") +
   geom_smooth(
@@ -814,6 +876,8 @@ Los niveles altos de estrés se asocian con un health_score más bajo que los ni
 Para comparar el modelo lineal con el spline vamos a utilizar los datos imputados (llamada `datos_imp`), para que ambos cuenten con el mismo número de observaciones permitiendo así una comparación más consistente.
 
 ```{r}
+#| echo: false
+#| output: true
 #Creamos el modelo spline
 modelo_spline <- lm(health_score ~ bs(activity_hours, df = 3), data = datos_imp)
 #modelo lineal sobre act de datos imputados
@@ -829,6 +893,8 @@ Esto aporta evidencia de una relación no lineal.
 ### 4.6. Crea un modelo piecewise en bmi (≤30 vs \>30) para explicar health_score. ¿Qué diferencias observas?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_hs_bmi_imp=lm(health_score~bmi, datos_imp) #modelo lineal bmi de datos imp
 #Creamos variable para tramo >30 y añadimos la nueva columna
 datos_imp$bmi_30 <- pmax(0, datos_imp$bmi - 30)
@@ -847,6 +913,8 @@ Por lo que hay evidencia estadísticamente significativa de que la pendiente es 
 ### 4.7. Evalúa el AIC entre modelos lineal, cuadrático y piecewise para bmi. ¿Cuál es preferible?
 
 ```{r}
+#| echo: false
+#| output: true
 #Lista de modelos
 modelos_bmi <- list("Lineal" = modelo_hs_bmi_imp,
                 "Cuadrático" = modelo_cuadratico_bmi,
@@ -870,6 +938,8 @@ Por tanto, según este criterio, el modelo cuadrático es el mejor.
 ### 4.8. Representa gráficamente las predicciones del modelo piecewise frente a las observaciones reales.
 
 ```{r}
+#| echo: false
+#| output: true
 #Predicciones del modelo picewise (nueva col)
 datos_imp$predicciones<-predict(modelo_piecewise)
 #Gráfico
@@ -895,6 +965,8 @@ El modelo tiende a sobreestimar muchos valores bajos y a subestimar los más alt
 ### 4.9. Ajusta un modelo con transformación logarítmica$health\_score \sim log(cholesterol)$ e interpreta el coeficiente.
 
 ```{r}
+#| echo: false
+#| output: true
 #creamos el modelo
 modelo_log <- lm(health_score ~ log(cholesterol),
                  data =datos_imp)
@@ -925,6 +997,8 @@ La violación de este supuesto se conoce como heterocedasticidad.
 ### 5.1. y 5.2. Ajusta un modelo múltiple para health_score en función de bmi, activity_hours, sleep_hours y stress y ver si se cumple una violación en el supuesto de homocedatsidad. {#5.1}
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_multiple=lm(health_score~bmi+activity_hours+sleep_hours+stress, data=datos_imp)
 summary(modelo_multiple)
 
@@ -956,6 +1030,8 @@ Si a continuación se observa en la gráfica la dispersión de los puntos a lo l
 Para poder verificar si es cierta esta suposición, se ha aplicado el test de Breusch-Pagan:
 
 ```{r}
+#| echo: false
+#| output: true
 bp_test=bptest(modelo_multiple)
 cat("Test de Breusch-Pagan para homocedasticidad:\n")
 
@@ -976,6 +1052,8 @@ Por lo tanto, al ser este valor mayor que $\alpha$, aceptamos la hipetesis nula 
 En este apartado se dividen a los pacientes en tres grupos según sus niveles de estres en bajo, medio y alto y se calcula las varianzas de cada grupo.
 
 ```{r}
+#| echo: false
+#| output: true
 # sacamos los residuos del modelo
 residuos=residuals(modelo_multiple)
 
@@ -1014,6 +1092,8 @@ Esta evidencia también se puede ver en el boxplot; donde la altura de la cajas 
 ### 5.4. Realiza un gráfico de residuos frente a sleep_hours. ¿La varianza parece depender del sueño?
 
 ```{r}
+#| echo: false
+#| output: true
 # obtenemos los residuos
 residuos_sueño <- data.frame(
   sleep_hours = modelo_multiple$model$sleep_hours,
@@ -1045,6 +1125,8 @@ Cuando este supuesto se incumple, la fórmula clásica subestima o sobreestima l
 Hay distintos tipos de estimadores (desde HC0 hasta HC4), en este caso se ha decidido usar el estimador HC3 debido a que es el que se usa normalmente y es el más recomendado.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_multiple=lm(health_score~bmi+activity_hours+sleep_hours+stress, data=datos_imp)
 coeftest(modelo_multiple, vcov = vcovHC(modelo_multiple, type="HC3"))
 ```
@@ -1063,6 +1145,8 @@ En este bloque se ha realizado un modelo de regresión multiple usando los predi
 Para observar como cambia homocedatidad entre modelos, primero se realizará el modelo sin la variable trasformada y después con la transformación.
 
 ```{r}
+#| echo: false
+#| output: true
 ## modelo sin transformar
 
 modelo_multiple_chol=lm(health_score~bmi+activity_hours+sleep_hours+stress+cholesterol, data=datos_imp)
@@ -1093,6 +1177,8 @@ Como se puede observar en la gráfica de residuos frente a valores ajustados, la
 Como consecuencia, al hacer estas transformaciones sin la presencia de un supuesto de violación, se podría no aportar mejoras significativas y dificultar la interpretación de los coeficientes.
 
 ```{r}
+#| echo: false
+#| output: true
 ## modelo transformado
 
 modelo_multiple_traschol=lm(health_score~bmi+activity_hours+sleep_hours+stress+log(cholesterol), data=datos_imp)
@@ -1125,6 +1211,8 @@ Sin embargo, podemos ver una variación en los estimadores de las variables.
 En este apartado estudiaremos si hay heterocedastidad en las varaibles estrés y sueño en nuestro modelo (sin la varible `cholesterol`).
 
 ```{r}
+#| echo: false
+#| output: true
 datos_modelo <- modelo_multiple$model
 
 ggplot(datos_modelo, aes(x = stress, y = rstandard(modelo_multiple))) +
@@ -1233,6 +1321,8 @@ La edad, en cambio, no parece ser estadísticamente significativa en el modelo, 
 ### 6.2. Comprueba si existe sobre-dispersión en el modelo de Poisson.
 
 ```{r}
+#| echo: false
+#| output: true
 # Residuos y diagnósticos
 train$residuos_pearson <- residuals(modelo_poisson, type = "pearson")
 train$residuos_deviance <- residuals(modelo_poisson, type = "deviance")
@@ -1307,6 +1397,8 @@ Usando el criterio de Akaike (AIC), obtenemos para el modelo de binomial negativ
 ### 6.4. Compara la devianza residual y el AIC de los modelos de Poisson y NegBin.
 
 ```{r}
+#| echo: false
+#| output: true
 # Comparar modelos
 cat("\n=== COMPARACIÓN POISSON VS BINOMIAL NEGATIVO ===\n")
 cat("AIC Poisson:", round(AIC(modelo_poisson), 2), "\n")
@@ -1315,6 +1407,8 @@ cat("Diferencia AIC:", round(AIC(modelo_poisson) - AIC(modelo_nb), 2), "\n")
 ```
 
 ```{r}
+#| echo: false
+#| output: true
 # Modelo de Poisson
 # Residuos y diagnósticos
 train$residuos_pearson <- residuals(modelo_poisson, type = "pearson")
@@ -1361,6 +1455,8 @@ grid.arrange(p1, p2, p3, p4, ncol = 2)
 ```
 
 ```{r}
+#| echo: false
+#| output: true
 # Modelo de la Binomial Negativa
 # Residuos y diagnósticos
 train$residuos_pearson <- residuals(modelo_nb, type = "pearson")
@@ -1410,6 +1506,8 @@ grid.arrange(p1, p2, p3, p4, ncol = 2)
 ### 6.5. Ajusta un modelo de regresión logística para: $disease\_controlled \sim bmi + activity\_hours+sleep\_hours+smoker$ Interpreta los odds ratios de cada predictor.
 
 ```{r}
+#| echo: false
+#| output: true
 # Modelo logístico
 modelo_logist <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + factor(smoker), data = train, family = binomial)
 
@@ -1463,6 +1561,8 @@ Por el contrario, el IMC ($OR=0.932, IC\, 95\%: [0.901,0.963]$) y el tabaquismo 
 ### 6.6. Representa la curva ROC del modelo logístico y calcula el AUC.
 
 ```{r}
+#| echo: false
+#| output: true
 # Predicciones en conjunto de prueba
 pred_prob <- predict(modelo_logist, newdata = test, type = "response", na.action = na.pass)
 pred_class <- factor(ifelse(pred_prob > 0.5, "Yes", "No"), 
@@ -1508,6 +1608,8 @@ Al aplicar el umbral óptimo de $0.303$, el modelo alcanza una elevada sensibili
 ### 6.7. Ajusta un modelo binomial logit para la adherencia:$cbind(doses\_taken, doses\_prescribed–doses\_taken)~med\_adherence+stress+diet\_score$ ¿Qué variables favorecen la toma correcta de la medicación?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_adherencia <- glm(
   cbind(doses_taken, doses_prescribed - doses_taken) ~ med_adherence + stress + diet_score,
   data = train,
@@ -1542,6 +1644,8 @@ Por el contrario que el resto de variables, el estrés (`stress`) actúa en al r
 ### 6.9. Ajusta un modelo logístico incluyendo sex y region como predictores de disease_controlled. ¿Existen diferencias significativas entre grupos?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_logist_ampliado <- glm(disease_controlled ~ bmi + activity_hours + sleep_hours + factor(smoker) + factor(sex) + factor(region), data = train, family = binomial)
 
 summary(modelo_logist_ampliado)
@@ -1602,6 +1706,8 @@ En este bloque se realizarán varios modelos de regresión con iteracción entre
 En este apartado se ha realizado un modelo de regresión lineal con la variable respuesta `health_score` y como variables predictoras `bmi` y `activity_hours` junto con sus iteracciones.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_it=lm(health_score~bmi*activity_hours, data=datos_imp)
 summary(modelo_it)
 ```
@@ -1614,6 +1720,8 @@ Sin embargo, $Pr(>|t|)=0,191$, lo que nos indica que esta iteracción no es esta
 A continuación se ha realizado la gráfica que representa la interacción `health_score` frente a `bmi` para distintos niveles de `activity_hours`, donde se ha dividido la variable en tres grupos: "pocas horas", "horas moderadas" y "muchas horas".
 
 ```{r}
+#| echo: false
+#| output: true
 # creamos los grupos de horas de actividad
 datos_imp$ej_grupo <- cut(datos_imp$activity_hours, breaks = 3, 
   labels = c("Pocas horas", "horas moderada", "muchas horas"))
@@ -1635,6 +1743,8 @@ Esto podría deberse a que hay un ruido aleatorio en el dataset o que el test no
 Para la interpretación del modelo logístico usaremos odds ratios:
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_logistico <- glm(disease_controlled ~ sleep_hours * stress, data = datos_imp, family = binomial(link = "logit"))
 
 print(summary(modelo_logistico))
@@ -1666,6 +1776,8 @@ Como se puede observar en la tabla:
 A continuación se representará dicha iteracción graficamente usando la agrupacion realizada en del apartado 5.3.
 
 ```{r}
+#| echo: false
+#| output: true
 ggplot(datos_imp,
        aes(x = sleep_hours,
            y = disease_controlled,
@@ -1693,6 +1805,8 @@ Sin embargo, al ver el resumen numéricos del modelo logístico $Pr(>|z|)=0.1978
 A continuación realizaremos un modelo que relaciones la variable `hospital_visits` con las variables `age` y `comorbidities`.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_bin <- glm.nb(hospital_visits ~ age*comorbidities, data = datos_imp)
 summary(modelo_bin)
 ```
@@ -1718,6 +1832,8 @@ En este bloque analizaremos las variables categóricas, aquellas que cuyos valor
 ### 8.1. Ajusta un modelo lineal para: $health\_score~sex$. ¿Qué grupo presenta el mayor índice medio de salud?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_cat=lm(health_score~sex, data=datos_imp)
 summary(modelo_cat)
 ```
@@ -1730,6 +1846,8 @@ Por otro lado, el intercepto indica aquellos pacientes que no han especificado
 ### 8.2. Añade bmi y activity_hours al modelo anterior. ¿Cambia el efecto del sexo al controlar por estas variables cuantitativas?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_cat_mul=lm(health_score~sex+bmi+activity_hours, data=datos_imp)
 summary(modelo_cat_mul)
 ```
@@ -1740,6 +1858,8 @@ Sin embargo ambos sexos influyen negativamente en el índice de salud de los pac
 ### 8.3. Ajusta un modelo lineal para: $health\_score~region$. Interpreta los coeficientes en términos de diferencias entre regiones.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_reg=lm(health_score~region, data=datos_imp)
 summary(modelo_reg)
 ```
@@ -1757,6 +1877,8 @@ En el resumen se puede observar como influye el índice de salud según la regi�
 A continuación se analiza como influye el `health_score` de los pacientes según la clínica a la que acudan.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_reg=lm(health_score~clinic, data=datos_imp)
 summary(modelo_reg)
 ```
@@ -1764,6 +1886,8 @@ summary(modelo_reg)
 ### 8.5. Ajusta un modelo logístico para: $disease\_controlled~smoker$. ¿Qué efecto tiene el tabaquismo sobre la probabilidad de tener la enfermedad controlada?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_logist_smoker <- glm(disease_controlled ~ smoker, data = datos_imp)
 summary(modelo_logist_smoker)
 ```
@@ -1771,6 +1895,8 @@ summary(modelo_logist_smoker)
 ### 8.6. Representa un gráfico de cajas de health_score por region. ¿Coinciden las diferencias visuales con las estimadas por el modelo lineal?
 
 ```{r}
+#| echo: false
+#| output: true
 boxplot(health_score ~ region, 
         data = datos_imp,
         main = "Distribución de health_score por región",
@@ -1794,6 +1920,8 @@ En conclusión, aunque el contraste global está cerca de ser significativo ($p 
 ### 8.7. Ajusta un modelo múltiple que combine variables categóricas (sex, region) y cuantitativas (bmi, sleep_hours). Interpreta los resultados.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_multiple <- lm(health_score ~ factor(sex) + factor(region) + bmi + sleep_hours, 
                       data = datos_imp)
 
@@ -1811,26 +1939,50 @@ Es decir, la puntuación de salud depende principalmente del IMC y las horas de 
 ### 9.1. Divide el dataset en conjunto de entrenamiento (70%) y prueba (30%).
 
 ```{r}
+#| echo: false
+#| output: true
+set.seed(123)
 indices_entrenamiento <- createDataPartition(datos_imp$health_score, p = 0.7, list = FALSE)
 datos_entrenamiento <- datos_imp[indices_entrenamiento, ]
 datos_prueba <- datos_imp[-indices_entrenamiento, ]
+
+cat("Observaciones entrenamiento:", nrow(datos_entrenamiento),
+    "| Observaciones prueba:", nrow(datos_prueba), "\n")
 ```
 
-### 9.2. Ajusta un modelo lineal simple: $health\_score~bmi$.
+La partición divide las 976 observaciones en 685 para entrenamiento (70%) y 291 para prueba (30%).
+La división es aleatoria, por lo que los valores exactos pueden variar ligeramente si se vuelve a ejecutar.
+
+### 9.2. Ajusta un modelo lineal simple: $health\_score\sim bmi$.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_lineal_entrenamiento <- lm(health_score ~ bmi, data=datos_entrenamiento)
+summary(modelo_lineal_entrenamiento)
 ```
+
+En el conjunto de entrenamiento, el modelo lineal simple estima que cada unidad adicional de `bmi` reduce el `health_score` en -2.37 puntos ($p < 2 \times 10^{-16}$) y explica el 36.52% de la variabilidad del índice de salud.
+La relación es negativa y significativa, pero deja sin explicar una parte importante de la variabilidad.
 
 ### 9.3. Ajusta un modelo múltiple que incluya términos cuadráticos: $health\_score~bmi+I(bmi2)+activity\_hours+sleep\_hours+stress$.
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_multiple_entrenamiento <- lm(health_score~bmi+I(bmi^2)+activity_hours+sleep_hours+stress, data=datos_entrenamiento) 
+summary(modelo_multiple_entrenamiento)
 ```
+
+El modelo múltiple con término cuadrático es globalmente significativo ($F_{5, 679} = 428.56$, $p < 2.2 \times 10^{-16}$) y explica el 75.94% de la variabilidad del `health_score`.
+Todos los predictores resultan significativos: el término cuadrático de `bmi` es negativo, por lo que el efecto del IMC no es lineal (el máximo se sitúa en torno a un IMC de 21.8).
+Según el ajuste del modelo, vemos que cada hora de actividad aumenta el índice de salud en 3.97 puntos, cada hora de sueño en 2.04 puntos y cada unidad de estrés lo reduce en 0.23 puntos.
 
 ### 9.4. Calcula el RMSE y MAE en el conjunto de prueba para ambos modelos. ¿Cuál predice mejor?
 
 ```{r}
+#| echo: false
+#| output: true
 pred_lineal <- predict(modelo_lineal_entrenamiento, newdata = datos_prueba, type = "response")
 pred_multiple_cuadratico <- predict(modelo_multiple_entrenamiento,
                                     newdata = datos_prueba,
@@ -1855,17 +2007,28 @@ mejor_modelo <- mae_comparison$Modelo[which.min(mae_comparison$MAE)]
 cat("\nMejor modelo según MAE:", mejor_modelo, "\n")
 ```
 
+En el conjunto de prueba, el modelo múltiple cuadrático obtiene un RMSE de 8.62 y un MAE de 6.79, frente al RMSE de 14.13 y el MAE de 11.42 del modelo lineal simple.
+Como ambas métricas son menores en el modelo múltiple cuadrático, el modelo múltiple cuadrático predice mejor.
+
 ### 9.5. Compara los modelos anteriores usando AIC y BIC en el conjunto de entrenamiento. ¿Coinciden los criterios de información con las métricas de error predictivo?
 
 ```{r}
+#| echo: false
+#| output: true
 AIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento)
 BIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento)
 ```
 
+En entrenamiento, el modelo múltiple cuadrático tiene un AIC de 4984.9 y un BIC de 5016.6, bastante menores que los del modelo lineal simple (AIC = 5641.4, BIC = 5655.0).
+Por tanto, los criterios de información coinciden con las métricas de error predictivo y ambos favorecen al modelo múltiple cuadrático.
+
 ### 9.6. Ajusta un modelo que incluya variables categóricas (sex, region) además de las cuantitativas. ¿Mejora el ajuste global?
 
 ```{r}
+#| echo: false
+#| output: true
 modelo_categorico_entrenamiento <- lm(health_score ~ bmi+sex+region, data=datos_entrenamiento)
+summary(modelo_categorico_entrenamiento)
 
 pred_categorico <- predict(modelo_categorico_entrenamiento, newdata = datos_prueba, type = "response")
 
@@ -1894,9 +2057,15 @@ BIC(modelo_lineal_entrenamiento, modelo_multiple_entrenamiento, modelo_categoric
 
 ```
 
+El modelo con variables categóricas apenas mejora al modelo lineal simple: su $R^2$ es de 36.76% frente a 36.52%, y ninguna categoría de `sex` ni de `region` resulta significativa.
+Además, su AIC (5648.8) y su BIC (5685.1) son mayores que los del modelo lineal simple, y su RMSE (14.11) y MAE (11.46) son parecidos a los del modelo lineal.
+Por todo ello, incluir las variables categóricas no mejora el ajuste global, por tanto, el mejor modelo sigue siendo el múltiple cuadrático.
+
 ### 9.7. Representa gráficamente las predicciones vs. valores reales en el conjunto de prueba para el mejor modelo.
 
 ```{r}
+#| echo: false
+#| output: true
 datos_grafico <- data.frame(
   valor_real = datos_prueba$health_score,
   prediccion = as.numeric(pred_multiple_cuadratico)
@@ -1918,13 +2087,17 @@ ggplot(datos_grafico, aes(x = valor_real, y = prediccion)) +
   theme_minimal()
 ```
 
+El gráfico muestra que las predicciones del mejor modelo siguen la línea diagonal (predicción igual valor real), pero con una dispersión considerable alrededor de ella.
+Los puntos se concentran en la zona central y el modelo tiende a subestimar los valores extremos altos, que quedan por debajo de la diagonal.
+Esto indica que el modelo capta la tendencia general, aunque no reproduce bien los valores atípicos.
+
 ### 9.8. Discute en qué situaciones es preferible usar métricas de predicción (RMSE, MAE) y en cuáles criterios de información (AIC, BIC) en el análisis de salud.
 
 Las métricas de predicción como el RMSE y el MAE son preferibles cuando el objetivo es predecir resultados en pacientes nuevos y se cuenta con suficientes datos para dividir la muestra en entrenamiento y prueba, ya que miden el error real en las unidades originales de la variable de salud.
 
 En cambio, los criterios de información como el AIC y el BIC son más adecuados cuando se busca explicar qué variables influyen realmente en la salud sin añadir complejidad innecesaria, o cuando la muestra es pequeña y no conviene reservar datos para prueba.
 
-## Bloque 10: Proyecto integrador (enunciados)
+## Bloque 10: Proyecto integrador
 
 ### 10.1. Elige una variable respuesta entre las disponibles:
 
@@ -1936,44 +2109,23 @@ En cambio, los criterios de información como el AIC y el BIC son más adecuados
 
 - doses_taken (binomial, con doses_prescribed).
 
+Vamos a ver qué determina el número de visitas al hospital de un paciente y para ello, escogemos como variable respuesta `hospital_visits`.
+Dentro del dataset que tenemos, se describe como el número de visitas hospitalarias en el último año y se trata de una variable de conteo que sigue una distribución binomial negativa.
+
 ### 10.2. Formula una hipótesis inicial sobre qué predictores pueden influir más en la variable elegida.
 
+Los factores que más influyentes podrían ser para el número de visitas al hospital son la edad del paciente (`age`, entre 18 y 80), ya que cuanto más avance, es más probable padecer alguna patología que requiera atención médica.
+Otra variable, seguramente bastante relacionada con la edad, sea el número de comorbilidades detectadas en el paciente (`comorbidities`).
+Como hemos dicho, están muy relacionadas ambas por lo que deberíamos estudiar la correlación entre ambas y estudiar la multicolinealidad del modelo.
+También el ingreso anual y la dieta (`income` y `diet_score`, esta con un valor entre 1 y 10) pueden influir en la calidad de vida y en las visitas a los centros hospitalarios y también pueden estar relacionadas entre ellas y con `comorbidities`.
+
 ### 10.3. Realiza una exploración descriptiva de la variable respuesta y los predictores seleccionados.
-
-### 10.4. Ajusta un modelo inicial sencillo (lineal, Poisson, NegBin, logístico o binomial, según la variable).
-
-### 10.5. Analiza los residuos o medidas de ajuste del modelo inicial. ¿Qué problemas detectas?
-
-### 10.6. Mejora el modelo incluyendo:
-
-- No linealidades (cuadráticas, piecewise o splines).
-- Interacciones entre predictores relevantes.
-- Variables categóricas (sex, region, clinic, smoker).
-- Tratamiento de valores faltantes de forma explícita.
-
-### 10.7. Evalúa el modelo final mediante:
-
-#### Medidas de bondad de ajuste (R², AIC, BIC, devianza).
-
-#### Medidas predictivas en conjunto de prueba (RMSE, MAE, AUC, según el caso).
-
-### 10.8. Redacta una síntesis final en la que presentes:
-
-- Los resultados principales del modelo final.
-- Qué aprendiste del proceso de modelización.
-- Limitaciones del análisis.
-- Posibles extensiones o mejoras para futuros estudios.
-
-## Bloque 10: Proyecto integrador (respuesta)
-
-Vamos a ver qué determina el número de visitas al hospital de un paciente y para ello, escogemos como variable respuesta `hospital_visits`. Dentro del dataset que tenemos, se describe como el número de visitas hospitalarias en el último añoy se trata de una variable de conteo que sigue una distribución binomial negativa.
-
-
-Los factores que más influyentes podrían ser para el número de visitas al hospital son la edad del paciente (`age`, entre 18 y 80), ya que cuanto más avance, es más probable padecer alguna patología que requiera atención médica. Otra variable, seguramente bastante relacionada con la edad, sea el número de comorbilidades detectadas en el paciente (`comorbities`). Como hemos dicho, están muy relacionadas ambas por lo que deberíamos estudiar la correlación entre ambas y estudiar la multicolinealidad del modelo. También el ingreso anual y la dieta (`income` y `diet_score`, esta con un valor entre 1 y 10) pueden influir en la calidad de vida y en las visitas a los centros hospitalarios y también pueden estar relacionadas entre ellas y con `comorbities`. 
 
 Vamos a ver un pequeño análisis sobre las variables seleccionadas y estudiar si existe sobredispersión en `hospital_visits` o multicolinealidades entre las variables respuesta.
 
 ```{r}
+#| echo: false
+#| output: true
 vars_interes <- c("hospital_visits", "age", "comorbidities", "income", "diet_score",
                   "sex", "region", "clinic", "smoker")
 
@@ -2014,11 +2166,16 @@ par(mfrow = c(1, 1))
 
 El análisis de los 976 registros de `health_df` confirma que no existen valores faltantes (`0` `NA`s) y que `hospital_visits` presenta un fuerte exceso de ceros (mediana y tercer cuartil iguales a $0$, frente a un máximo de $57$) junto con una marcada sobredispersión (varianza de $3.51$ frente a una media de $0.20$), lo que justifica usar una distribución binomial negativa.
 
-Entre los predictores, solo `comorbidities` muestra una correlación moderada con las visitas hospitalarias ($r = 0.351$), impulsada en gran parte por los casos extremos (como el paciente con $29$ comorbilidades y $57$ visitas), mientras que `age` ($r = 0.021$), `income` ($r = 0.030$) y `diet_score` ($r = -0.053$) apenas guardan relación lineal con la respuesta. Además, las correlaciones entre predictores son inferiores a $0.05$ en todos los pares, por lo que se descarta la multicolinealidad.
+Entre los predictores, solo `comorbidities` muestra una correlación moderada con las visitas hospitalarias ($r = 0.351$), impulsada en gran parte por los casos extremos (como el paciente con $29$ comorbilidades y $57$ visitas), mientras que `age` ($r = 0.021$), `income` ($r = 0.030$) y `diet_score` ($r = -0.053$) apenas guardan relación lineal con la respuesta.
+Además, las correlaciones entre predictores son inferiores a $0.05$ en todos los pares, por lo que se descarta la multicolinealidad.
+
+### 10.4. Ajusta un modelo inicial sencillo (lineal, Poisson, NegBin, logístico o binomial, según la variable).
 
 Como nos indican que sigue una distribución binomial negativa, vamos a construirnos un modelo lineal generalizado que pertenezca a esta familia.
 
 ```{r}
+#| echo: false
+#| output: true
 # Asegurar que la variable respuesta no tenga NAs antes de particionar
 df_base <- health_df[!is.na(health_df$hospital_visits), vars_interes]
 
@@ -2033,15 +2190,21 @@ modelo_nb_inicial <- glm.nb(hospital_visits ~ age + comorbidities + income + die
 
 summary(modelo_nb_inicial)
 ```
+
 El modelo binomial negativo inicial ajustado sobre los 684 registros de entrenamiento reduce la devianza desde $477.80$ hasta $293.92$ (con un $\text{AIC} = 571.81$), y confirma una marcada sobredispersión mediante un parámetro de dispersión pequeño ($\hat{\theta} = 0.642$, $\text{EE} = 0.246$).
 
-Al analizar los coeficientes (en escala logarítmica), únicamente el número de comorbilidades (`comorbidities`) resulta estadísticamente significativo al nivel $\alpha = 0.05$ ($\hat{\beta} = 0.1792$, $p = 6.52 \times 10^{-13}$): manteniendo constantes el resto de predictores, cada comorbilidad adicional multiplica la tasa esperada de visitas hospitalarias por $e^{0.1792} \approx 1.196$ (un incremento del **$19.6\%$**). La edad (`age`) muestra un efecto positivo marginalmente significativo solo al $10\%$ ($\hat{\beta} = 0.0111$, $p = 0.0927$, equivalente a un $+1.1\%$ por año), mientras que los ingresos (`income`, $p = 0.158$) y la calidad de la dieta (`diet_score`, $p = 0.973$) no ejercen un efecto lineal significativo.
+Al analizar los coeficientes (en escala logarítmica), únicamente el número de comorbilidades (`comorbidities`) resulta estadísticamente significativo al nivel $\alpha = 0.05$ ($\hat{\beta} = 0.1792$, $p = 6.52 \times 10^{-13}$): manteniendo constantes el resto de predictores, cada comorbilidad adicional multiplica la tasa esperada de visitas hospitalarias por $e^{0.1792} \approx 1.196$ (un incremento del $19.6\%$).
+La edad (`age`) muestra un efecto positivo marginalmente significativo solo al $10\%$ ($\hat{\beta} = 0.0111$, $p = 0.0927$, equivalente a un $+1.1\%$ por año), mientras que los ingresos (`income`, $p = 0.158$) y la calidad de la dieta (`diet_score`, $p = 0.973$) no ejercen un efecto lineal significativo.
 
 Por último, el aviso *`alternation limit reached`* indica que el algoritmo de estimación iterativa alcanzó el límite por defecto de alternancias al estimar conjuntamente los coeficientes y $\theta$, algo habitual cuando existen muchos ceros y valores atípicos extremos.
+
+### 10.5. Analiza los residuos o medidas de ajuste del modelo inicial. ¿Qué problemas detectas?
 
 Vamos a ver un diagnóstico inicial del modelo.
 
 ```{r}
+#| echo: false
+#| output: true
 # Multicolinealidad
 vif(modelo_nb_inicial)
 
@@ -2054,15 +2217,27 @@ par(mfrow = c(2, 2))
 plot(modelo_nb_inicial)
 par(mfrow = c(1, 1))
 ```
-El diagnóstico descarta la multicolinealidad entre los predictores, ya que todos los factores de inflación de la varianza son prácticamente iguales a uno. Sin embargo, el ratio entre devianza residual y grados de libertad de 0.433 junto con el desajuste en la cola superior del gráfico cuantil cuantil revelan que el exceso de ceros provoca una subestimación de los conteos positivos altos, como en las observaciones 128, 625 y 637. 
+
+El diagnóstico descarta la multicolinealidad entre los predictores, ya que todos los factores de inflación de la varianza son prácticamente iguales a uno.
+Sin embargo, el ratio entre devianza residual y grados de libertad de 0.433 junto con el desajuste en la cola superior del gráfico cuantil cuantil revelan que el exceso de ceros provoca una subestimación de los conteos positivos altos, como en las observaciones 128, 625 y 637.
 
 Además, la observación 81 presenta un apalancamiento elevado cercano a 0.28 sobre la curva de distancia de Cook de 0.5, condicionando fuertemente el ajuste, lo que sumado a la falta de convergencia confirma que el modelo simple omite variables categóricas, términos no lineales e interacciones relevantes.
 
+### 10.6. Mejora el modelo incluyendo:
+
+- No linealidades (cuadráticas, piecewise o splines).
+- Interacciones entre predictores relevantes.
+- Variables categóricas (sex, region, clinic, smoker).
+- Tratamiento de valores faltantes de forma explícita.
+
 Vamos a realizar una imputación explícita sin fuga de datos (calculando medianas y modas exclusivamente en `train_df` y aplicándolas tanto a `train_df` como a `test_df`) para no perder observaciones al incorporar las nuevas variables categóricas, y ajustamos el modelo mejorado.
 
-Además, para superar las limitaciones detectadas en el diagnóstico inicial, creamos un nuevo modelo que amplía al inicial incorporando un término cuadrático para la edad con el fin de capturar el posible crecimiento no lineal y cuadrático del riesgo hospitalario en etapas avanzadas, una interacción entre la edad y las comorbilidades para evaluar si el impacto de las patologías crónicas varía según la edad, y las variables categóricas de sexo, región, clínica y tabaquismo para controlar diferencias demográficas, asistenciales y de hábitos de vida. Asimismo, antes de ajustar la nueva especificación se realiza una partición previa en entrenamiento y prueba junto con una verificación e imputación explícita de valores faltantes calculada exclusivamente sobre el conjunto de entrenamiento para evitar la fuga de información y garantizar una comparación justa entre modelos.
+Además, para superar las limitaciones detectadas en el diagnóstico inicial, creamos un nuevo modelo que amplía al inicial incorporando un término cuadrático para la edad con el fin de capturar el posible crecimiento no lineal y cuadrático del riesgo hospitalario en etapas avanzadas, una interacción entre la edad y las comorbilidades para evaluar si el impacto de las patologías crónicas varía según la edad, y las variables categóricas de sexo, región, clínica y tabaquismo para controlar diferencias demográficas, asistenciales y de hábitos de vida.
+Asimismo, antes de ajustar la nueva especificación se realiza una partición previa en entrenamiento y prueba junto con una verificación e imputación explícita de valores faltantes calculada exclusivamente sobre el conjunto de entrenamiento para evitar la fuga de información y garantizar una comparación justa entre modelos.
 
 ```{r}
+#| echo: false
+#| output: true
 # Copias para imputacion explicita
 train_imp <- train_df
 test_imp  <- test_df
@@ -2100,7 +2275,114 @@ summary(modelo_nb_final)
 # IRR e IC
 exp(cbind(IRR = coef(modelo_nb_final), confint(modelo_nb_final)))
 ```
-Al incorporar los términos cuadráticos de la edad, la interacción entre edad y comorbilidades y las variables categóricas de sexo, región, clínica y tabaquismo tras verificar la ausencia de valores faltantes, el modelo ampliado aumenta el AIC desde 571.81 hasta 581.62. Este empeoramiento indica que los nuevos parámetros añaden complejidad sin aportar capacidad explicativa suficiente, mientras que la persistencia de los avisos de falta de convergencia refleja la inestabilidad de estimar tantos coeficientes sobre una muestra con un fuerte exceso de ceros.
 
-Además, ninguno de los predictores añadidos alcanza significación estadística a $\alpha = 0.05$, ya que todos los intervalos de confianza al noventa y cinco por ciento de las razones de tasas de incidencia incluyen la unidad. En particular, ni los términos cuadráticos de la edad ni la interacción con las comorbilidades resultan relevantes, y la inclusión de esta última provoca que el efecto principal de las comorbilidades pierda su significación previa al repartirse la variabilidad entre ambos términos, confirmando que el modelo inicial más sencillo es preferible.
+Al incorporar los términos cuadráticos de la edad, la interacción entre edad y comorbilidades y las variables categóricas de sexo, región, clínica y tabaquismo tras verificar la ausencia de valores faltantes, el modelo ampliado aumenta el AIC desde 571.81 hasta 581.62.
+Este empeoramiento indica que los nuevos parámetros añaden complejidad sin aportar capacidad explicativa suficiente, mientras que la persistencia de los avisos de falta de convergencia refleja la inestabilidad de estimar tantos coeficientes sobre una muestra con un fuerte exceso de ceros.
 
+Además, ninguno de los predictores añadidos alcanza significación estadística a $\alpha = 0.05$, ya que todos los intervalos de confianza al noventa y cinco por ciento de las razones de tasas de incidencia incluyen la unidad.
+En particular, ni los términos cuadráticos de la edad ni la interacción con las comorbilidades resultan relevantes, y la inclusión de esta última provoca que el efecto principal de las comorbilidades pierda su significación previa al repartirse la variabilidad entre ambos términos, confirmando que el modelo inicial más sencillo es preferible.
+
+### 10.7. Evalúa el modelo final mediante:
+
+- Medidas de bondad de ajuste (R², AIC, BIC, devianza).
+- Medidas predictivas en conjunto de prueba (RMSE, MAE, AUC, según el caso).
+
+Para decidir con qué modelo quedarnos, a continuación evaluamos tanto el modelo inicial como el modelo ampliado mediante medidas de bondad de ajuste en entrenamiento y medidas predictivas en el conjunto de prueba.
+
+#### Medidas de bondad de ajuste (R², AIC, BIC, devianza)
+
+Primero comparamos los dos modelos en el conjunto de entrenamiento.
+Como en un modelo binomial negativo no existe un $R^2$ clásico, usamos el pseudo-$R^2$ de devianza, definido como $1 - \text{devianza residual} / \text{devianza nula}$, además del AIC, el BIC y la devianza residual.
+
+```{r}
+#| echo: false
+#| output: true
+#| warning: false
+bondad_ajuste <- data.frame(
+  Modelo = c("Inicial", "Final"),
+  AIC = c(AIC(modelo_nb_inicial_comp), AIC(modelo_nb_final)),
+  BIC = c(BIC(modelo_nb_inicial_comp), BIC(modelo_nb_final)),
+  Devianza_residual = c(deviance(modelo_nb_inicial_comp), deviance(modelo_nb_final)),
+  Devianza_nula = c(modelo_nb_inicial_comp$null.deviance, modelo_nb_final$null.deviance),
+  GL_residuales = c(df.residual(modelo_nb_inicial_comp), df.residual(modelo_nb_final))
+)
+bondad_ajuste
+
+# Pseudo-R2 de devianza
+pseudo_r2 <- 1 - bondad_ajuste$Devianza_residual / bondad_ajuste$Devianza_nula
+names(pseudo_r2) <- bondad_ajuste$Modelo
+pseudo_r2
+
+# Ratio devianza/gl
+with(bondad_ajuste, Devianza_residual / GL_residuales)
+
+# Test de razon de verosimilitudes entre ambos modelos
+lmtest::lrtest(modelo_nb_inicial_comp, modelo_nb_final)
+```
+
+El modelo inicial tiene un AIC de $571.81$, un BIC de $598.98$ y una devianza residual de $293.92$ para $679$ grados de libertad.
+El modelo final tiene un AIC de $581.62$, un BIC de $654.07$ y una devianza residual de $308.10$ para $669$ grados de libertad.
+Por tanto, aunque el pseudo-$R^2$ de devianza sube de $0.385$ a $0.428$, tanto el AIC como el BIC empeoran al añadir los diez parámetros nuevos, lo que indica que la mejora aparente no compensa la penalización por complejidad.
+El test de razón de verosimilitudes confirma esta conclusión: $\chi^2 = 10.18$ con $10$ grados de libertad y $p = 0.4245$, por lo que no hay evidencia de que el modelo final ajuste mejor que el inicial.
+Ambos modelos mantienen un ratio devianza/gl por debajo de uno, pero esto se debe al exceso de ceros y no a un buen ajuste de la cola superior.
+
+#### Medidas predictivas en conjunto de prueba (RMSE, MAE, AUC)
+
+Ahora evaluamos la capacidad predictiva de ambos modelos sobre el conjunto de prueba.
+Calculamos el RMSE y el MAE, que están en las unidades originales de `hospital_visits`.
+Además, como la respuesta es un conteo y no una variable binaria, el AUC no es una medida natural para este caso; aun así, lo calculamos como complemento para la pregunta de si el paciente tendrá al menos una visita (`hospital_visits > 0`).
+
+```{r}
+#| echo: false
+#| output: true
+#| warning: false
+# Predicciones en el conjunto de prueba
+pred_inicial <- predict(modelo_nb_inicial_comp, newdata = test_imp, type = "response")
+pred_final <- predict(modelo_nb_final, newdata = test_imp, type = "response")
+
+# RMSE y MAE
+metricas_pred <- data.frame(
+  Modelo = c("Inicial", "Final"),
+  RMSE = c(sqrt(mean((test_imp$hospital_visits - pred_inicial)^2)),
+           sqrt(mean((test_imp$hospital_visits - pred_final)^2))),
+  MAE = c(mean(abs(test_imp$hospital_visits - pred_inicial)),
+          mean(abs(test_imp$hospital_visits - pred_final)))
+)
+metricas_pred
+
+# AUC solo como complemento: al menos una visita en el ultimo anio
+y_bin <- as.integer(test_imp$hospital_visits > 0)
+roc_inicial <- roc(y_bin, pred_inicial, quiet = TRUE)
+roc_final <- roc(y_bin, pred_final, quiet = TRUE)
+as.numeric(auc(roc_inicial))
+as.numeric(auc(roc_final))
+```
+
+En el conjunto de prueba, el modelo inicial obtiene un RMSE de $0.457$ y un MAE de $0.245$, mientras que el modelo final obtiene un RMSE de $0.495$ y un MAE de $0.265$.
+Ambos mejoran ligeramente al modelo base que predice la media ($\text{RMSE} = 0.509$, $\text{MAE} = 0.332$), pero el modelo inicial predice mejor.
+El AUC complementario también es algo mayor en el modelo inicial ($0.613$ frente a $0.587$), aunque es bajo porque solo $36$ de $292$ pacientes del conjunto de prueba tuvieron al menos una visita.
+Estos resultados coinciden con el AIC y el BIC: **el modelo inicial es preferible al modelo final**.
+
+### 10.8. Redacta una síntesis final en la que presentes:
+
+- Los resultados principales del modelo final.
+- Qué aprendiste del proceso de modelización.
+- Limitaciones del análisis.
+- Posibles extensiones o mejoras para futuros estudios.
+
+**Resultados principales del modelo final.** El proyecto muestra que la variable con más relación con las visitas hospitalarias es el número de comorbilidades.
+En el modelo inicial, cada comorbilidad adicional multiplica la tasa esperada de visitas por $e^{0.1792} \approx 1.196$, es decir, un incremento del $19.6\%$ ($p = 6.52 \times 10^{-13}$).
+La edad tiene un efecto positivo débil ($p = 0.0927$), mientras que `income` y `diet_score` no son significativos.
+El modelo ampliado con términos cuadráticos, interacción y variables categóricas no mejora el ajuste: empeora el AIC, el BIC y las métricas predictivas, y sus coeficientes no son significativos.
+Por eso, el modelo final seleccionado es el modelo binomial negativo sencillo.
+
+**Qué aprendimos del proceso de modelización.** Elegir la variable respuesta correcta y revisar su distribución es fundamental: el exceso de ceros y la sobredispersión (varianza $3.51$ frente a media $0.20$) justifican usar una binomial negativa en lugar de un modelo lineal o de Poisson.
+También aprendimos que añadir más variables no siempre mejora el modelo, que hay que comparar modelos con AIC, BIC y métricas en prueba, y que la partición y la imputación deben hacerse sin fuga de datos.
+El diagnóstico de residuos y la revisión de los valores atípicos permitieron entender las limitaciones del modelo.
+
+**Limitaciones del análisis.** La muestra es pequeña para el número de parámetros que intenta estimar el modelo ampliado y contiene valores extremos (como un paciente con $29$ comorbilidades y $57$ visitas) que influyen mucho en el ajuste.
+El modelo no converge correctamente en algunos casos y el exceso de ceros hace que la predicción de valores altos sea pobre.
+Además, la variable respuesta mide solo las visitas del último año y no capta causas clínicas no registradas en la base de datos.
+
+**Posibles extensiones o mejoras.** En futuros estudios se podría usar un modelo de cero-inflado o de barrera (*hurdle*), que separa la probabilidad de tener cero visitas de la cantidad de visitas.
+También se podría cruzar información clínica adicional, ampliar la muestra y validar con validación cruzada.
